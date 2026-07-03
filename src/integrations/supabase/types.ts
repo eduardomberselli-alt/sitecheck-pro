@@ -14,16 +14,315 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      atividade_audios: {
+        Row: {
+          atividade_id: string
+          created_at: string
+          created_by: string | null
+          duracao_seg: number | null
+          id: string
+          storage_path: string
+          transcricao: string | null
+        }
+        Insert: {
+          atividade_id: string
+          created_at?: string
+          created_by?: string | null
+          duracao_seg?: number | null
+          id?: string
+          storage_path: string
+          transcricao?: string | null
+        }
+        Update: {
+          atividade_id?: string
+          created_at?: string
+          created_by?: string | null
+          duracao_seg?: number | null
+          id?: string
+          storage_path?: string
+          transcricao?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "atividade_audios_atividade_id_fkey"
+            columns: ["atividade_id"]
+            isOneToOne: false
+            referencedRelation: "atividades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      atividade_fotos: {
+        Row: {
+          atividade_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          legenda: string | null
+          storage_path: string
+          tipo: string | null
+        }
+        Insert: {
+          atividade_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legenda?: string | null
+          storage_path: string
+          tipo?: string | null
+        }
+        Update: {
+          atividade_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legenda?: string | null
+          storage_path?: string
+          tipo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "atividade_fotos_atividade_id_fkey"
+            columns: ["atividade_id"]
+            isOneToOne: false
+            referencedRelation: "atividades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      atividades: {
+        Row: {
+          bloco: string | null
+          categoria: Database["public"]["Enums"]["atividade_categoria"]
+          condominio_id: string | null
+          created_at: string
+          created_by: string | null
+          data_prevista: string | null
+          descricao: string | null
+          horario_inicio: string | null
+          horario_termino: string | null
+          horas_trabalhadas: number | null
+          id: string
+          local: string | null
+          observacoes_supervisor: string | null
+          prioridade: Database["public"]["Enums"]["atividade_prioridade"]
+          responsavel_id: string | null
+          status: Database["public"]["Enums"]["atividade_status"]
+          titulo: string
+          updated_at: string
+        }
+        Insert: {
+          bloco?: string | null
+          categoria?: Database["public"]["Enums"]["atividade_categoria"]
+          condominio_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_prevista?: string | null
+          descricao?: string | null
+          horario_inicio?: string | null
+          horario_termino?: string | null
+          horas_trabalhadas?: number | null
+          id?: string
+          local?: string | null
+          observacoes_supervisor?: string | null
+          prioridade?: Database["public"]["Enums"]["atividade_prioridade"]
+          responsavel_id?: string | null
+          status?: Database["public"]["Enums"]["atividade_status"]
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          bloco?: string | null
+          categoria?: Database["public"]["Enums"]["atividade_categoria"]
+          condominio_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_prevista?: string | null
+          descricao?: string | null
+          horario_inicio?: string | null
+          horario_termino?: string | null
+          horas_trabalhadas?: number | null
+          id?: string
+          local?: string | null
+          observacoes_supervisor?: string | null
+          prioridade?: Database["public"]["Enums"]["atividade_prioridade"]
+          responsavel_id?: string | null
+          status?: Database["public"]["Enums"]["atividade_status"]
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "atividades_condominio_id_fkey"
+            columns: ["condominio_id"]
+            isOneToOne: false
+            referencedRelation: "condominios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clientes: {
+        Row: {
+          cnpj: string | null
+          contato: string | null
+          created_at: string
+          email: string | null
+          id: string
+          nome: string
+          telefone: string | null
+          updated_at: string
+        }
+        Insert: {
+          cnpj?: string | null
+          contato?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome: string
+          telefone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cnpj?: string | null
+          contato?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome?: string
+          telefone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      condominios: {
+        Row: {
+          administradora: string | null
+          cliente_id: string | null
+          created_at: string
+          endereco: string | null
+          id: string
+          nome: string
+          numero_blocos: number | null
+          observacoes: string | null
+          sindico: string | null
+          updated_at: string
+        }
+        Insert: {
+          administradora?: string | null
+          cliente_id?: string | null
+          created_at?: string
+          endereco?: string | null
+          id?: string
+          nome: string
+          numero_blocos?: number | null
+          observacoes?: string | null
+          sindico?: string | null
+          updated_at?: string
+        }
+        Update: {
+          administradora?: string | null
+          cliente_id?: string | null
+          created_at?: string
+          endereco?: string | null
+          id?: string
+          nome?: string
+          numero_blocos?: number | null
+          observacoes?: string | null
+          sindico?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "condominios_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          id: string
+          nome: string
+          telefone: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          id: string
+          nome?: string
+          telefone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          id?: string
+          nome?: string
+          telefone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_any_admin_role: { Args: { _user_id: string }; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "colaborador" | "supervisor" | "administrador" | "super_admin"
+      atividade_categoria:
+        | "eletrica"
+        | "hidraulica"
+        | "pintura"
+        | "fachada"
+        | "impermeabilizacao"
+        | "jardinagem"
+        | "limpeza"
+        | "preventiva"
+        | "corretiva"
+        | "outra"
+      atividade_prioridade: "baixa" | "media" | "alta" | "urgente"
+      atividade_status:
+        | "pendente"
+        | "em_andamento"
+        | "aguardando_aprovacao"
+        | "aprovada"
+        | "devolvida"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +449,28 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["colaborador", "supervisor", "administrador", "super_admin"],
+      atividade_categoria: [
+        "eletrica",
+        "hidraulica",
+        "pintura",
+        "fachada",
+        "impermeabilizacao",
+        "jardinagem",
+        "limpeza",
+        "preventiva",
+        "corretiva",
+        "outra",
+      ],
+      atividade_prioridade: ["baixa", "media", "alta", "urgente"],
+      atividade_status: [
+        "pendente",
+        "em_andamento",
+        "aguardando_aprovacao",
+        "aprovada",
+        "devolvida",
+      ],
+    },
   },
 } as const
