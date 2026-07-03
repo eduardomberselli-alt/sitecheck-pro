@@ -1,12 +1,20 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { ListChecks, Plus, User, Building } from "lucide-react";
 
-const items = [
+type Item = {
+  to: string;
+  label: string;
+  icon: typeof ListChecks;
+  match: RegExp;
+  primary?: boolean;
+};
+
+const items: Item[] = [
   { to: "/app", label: "Atividades", icon: ListChecks, match: /^\/app\/?$/ },
   { to: "/nova-atividade", label: "Nova", icon: Plus, match: /^\/nova-atividade/, primary: true },
   { to: "/gestao", label: "Gestão", icon: Building, match: /^\/gestao/ },
   { to: "/perfil", label: "Perfil", icon: User, match: /^\/perfil/ },
-] as const;
+];
 
 export function BottomNav() {
   const { pathname } = useLocation();
