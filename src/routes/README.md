@@ -1,21 +1,10 @@
-# Routes
-
-TanStack Start uses **file-based routing**. Every `.tsx` file in this directory
-defines a route. Do **not** create `src/pages/`, `src/routes/_app/index.tsx`, or
-`app/layout.tsx` — those are Next.js / Remix conventions. The only root layout
-is `src/routes/__root.tsx`.
-
-## Conventions
-
-| File | URL |
-| --- | --- |
-| `index.tsx` | `/` |
-| `about.tsx` | `/about` |
-| `users/index.tsx` | `/users` |
-| `users/$id.tsx` | `/users/:id` (dynamic — bare `$`, no curly braces) |
-| `posts/{-$category}.tsx` | `/posts/:category?` (optional segment) |
-| `files/$.tsx` | `/files/*` (splat — read via `_splat` param, never `*`) |
-| `_layout.tsx` | layout route (renders children via `<Outlet />`) |
-| `__root.tsx` | app shell — wraps every page; preserve `<Outlet />` |
-
-`routeTree.gen.ts` is auto-generated. Don't edit it by hand.
+# Rotas TanStack Router
+- __root.tsx: layout global
+- index.tsx: redireciona para /app ou /auth conforme sessão
+- auth.tsx: login/cadastro (email/senha + Google)
+- _authenticated/route.tsx: gate de autenticação (ssr:false)
+- _authenticated/app.tsx: lista de atividades do colaborador
+- _authenticated/atividade.$id.tsx: detalhe/execução da atividade
+- _authenticated/nova-atividade.tsx: criação rápida (admins)
+- _authenticated/gestao.tsx: visão geral (admins)
+- _authenticated/perfil.tsx: perfil + logout
