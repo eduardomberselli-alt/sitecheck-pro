@@ -1,5 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { ListChecks, Plus, User, Building } from "lucide-react";
+import { ListChecks, Plus, User, Building, ShieldCheck } from "lucide-react";
+import { useSession } from "@/hooks/use-session";
+import { useMyRoles, isAdminRole } from "@/hooks/use-role";
 
 type Item = {
   to: string;
@@ -9,15 +11,29 @@ type Item = {
   primary?: boolean;
 };
 
-const items: Item[] = [
-  { to: "/app", label: "Atividades", icon: ListChecks, match: /^\/app\/?$/ },
-  { to: "/nova-atividade", label: "Nova", icon: Plus, match: /^\/nova-atividade/, primary: true },
-  { to: "/gestao", label: "Gestão", icon: Building, match: /^\/gestao/ },
-  { to: "/perfil", label: "Perfil", icon: User, match: /^\/perfil/ },
-];
-
 export function BottomNav() {
   const { pathname } = useLocation();
+  const { user } = useSession();
+  const roles = useMyRoles(user?.id);
+  const isAdmin = isAdminRole(roles.data);
+
+  const items: Item[] = [
+    { to: "/app", label: "Atividades", icon: ListChecks, match: /^\/app\/?$/ },
+    { to: "/nova-atividade", label: "Nova", icon: Plus, match: /^\/nova-atividade/, primary: true },
+    ...(isAdmin
+      ? [
+          {
+            to: "/aprovacoes",
+            label: "Aprovações",
+            icon: ShieldCheck,
+            match: /^\/aprovacoes/,
+          } as Item,
+        ]
+      : [
+          { to: "/gestao", label: "Gestão", icon: Building, match: /^\/gestao/ } as Item,
+        ]),
+    { to: "/perfil", label: "Perfil", icon: User, match: /^\/perfil/ },
+  ];
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur safe-bottom">
