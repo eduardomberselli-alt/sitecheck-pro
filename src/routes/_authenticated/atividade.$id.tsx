@@ -217,7 +217,7 @@ function AtividadeDetail() {
     );
   }
 
-  const locked = ["aguardando_aprovacao", "aprovada"].includes(a.status);
+  const locked = ["aguardando_aprovacao", "aprovada", "concluida", "rejeitada"].includes(a.status);
   const started = !!a.horario_inicio;
   const ended = !!a.horario_termino;
 
