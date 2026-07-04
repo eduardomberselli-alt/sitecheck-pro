@@ -54,10 +54,10 @@ function AppHome() {
 
   const atividades = query.data ?? [];
   const ativas = atividades.filter((a) =>
-    ["pendente", "em_andamento", "devolvida"].includes(a.status),
+    ["pendente", "em_andamento", "devolvida", "necessita_ajustes"].includes(a.status),
   );
   const enviadas = atividades.filter((a) =>
-    ["aguardando_aprovacao", "aprovada"].includes(a.status),
+    ["aguardando_aprovacao", "aprovada", "concluida", "rejeitada"].includes(a.status),
   );
 
   return (

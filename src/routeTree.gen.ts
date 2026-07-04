@@ -17,7 +17,9 @@ import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedNovaAtividadeRouteImport } from './routes/_authenticated/nova-atividade'
 import { Route as AuthenticatedGestaoRouteImport } from './routes/_authenticated/gestao'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedAprovacoesIndexRouteImport } from './routes/_authenticated/aprovacoes.index'
 import { Route as AuthenticatedAtividadeIdRouteImport } from './routes/_authenticated/atividade.$id'
+import { Route as AuthenticatedAprovacoesIdRouteImport } from './routes/_authenticated/aprovacoes.$id'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
@@ -59,10 +61,22 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   path: '/app',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAprovacoesIndexRoute =
+  AuthenticatedAprovacoesIndexRouteImport.update({
+    id: '/aprovacoes/',
+    path: '/aprovacoes/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAtividadeIdRoute =
   AuthenticatedAtividadeIdRouteImport.update({
     id: '/atividade/$id',
     path: '/atividade/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAprovacoesIdRoute =
+  AuthenticatedAprovacoesIdRouteImport.update({
+    id: '/aprovacoes/$id',
+    path: '/aprovacoes/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
@@ -74,7 +88,9 @@ export interface FileRoutesByFullPath {
   '/gestao': typeof AuthenticatedGestaoRoute
   '/nova-atividade': typeof AuthenticatedNovaAtividadeRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/aprovacoes/$id': typeof AuthenticatedAprovacoesIdRoute
   '/atividade/$id': typeof AuthenticatedAtividadeIdRoute
+  '/aprovacoes/': typeof AuthenticatedAprovacoesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -84,7 +100,9 @@ export interface FileRoutesByTo {
   '/gestao': typeof AuthenticatedGestaoRoute
   '/nova-atividade': typeof AuthenticatedNovaAtividadeRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/aprovacoes/$id': typeof AuthenticatedAprovacoesIdRoute
   '/atividade/$id': typeof AuthenticatedAtividadeIdRoute
+  '/aprovacoes': typeof AuthenticatedAprovacoesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -96,7 +114,9 @@ export interface FileRoutesById {
   '/_authenticated/gestao': typeof AuthenticatedGestaoRoute
   '/_authenticated/nova-atividade': typeof AuthenticatedNovaAtividadeRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/_authenticated/aprovacoes/$id': typeof AuthenticatedAprovacoesIdRoute
   '/_authenticated/atividade/$id': typeof AuthenticatedAtividadeIdRoute
+  '/_authenticated/aprovacoes/': typeof AuthenticatedAprovacoesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -108,7 +128,9 @@ export interface FileRouteTypes {
     | '/gestao'
     | '/nova-atividade'
     | '/perfil'
+    | '/aprovacoes/$id'
     | '/atividade/$id'
+    | '/aprovacoes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -118,7 +140,9 @@ export interface FileRouteTypes {
     | '/gestao'
     | '/nova-atividade'
     | '/perfil'
+    | '/aprovacoes/$id'
     | '/atividade/$id'
+    | '/aprovacoes'
   id:
     | '__root__'
     | '/'
@@ -129,7 +153,9 @@ export interface FileRouteTypes {
     | '/_authenticated/gestao'
     | '/_authenticated/nova-atividade'
     | '/_authenticated/perfil'
+    | '/_authenticated/aprovacoes/$id'
     | '/_authenticated/atividade/$id'
+    | '/_authenticated/aprovacoes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,11 +223,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/aprovacoes/': {
+      id: '/_authenticated/aprovacoes/'
+      path: '/aprovacoes'
+      fullPath: '/aprovacoes/'
+      preLoaderRoute: typeof AuthenticatedAprovacoesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/atividade/$id': {
       id: '/_authenticated/atividade/$id'
       path: '/atividade/$id'
       fullPath: '/atividade/$id'
       preLoaderRoute: typeof AuthenticatedAtividadeIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/aprovacoes/$id': {
+      id: '/_authenticated/aprovacoes/$id'
+      path: '/aprovacoes/$id'
+      fullPath: '/aprovacoes/$id'
+      preLoaderRoute: typeof AuthenticatedAprovacoesIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
   }
@@ -212,7 +252,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGestaoRoute: typeof AuthenticatedGestaoRoute
   AuthenticatedNovaAtividadeRoute: typeof AuthenticatedNovaAtividadeRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
+  AuthenticatedAprovacoesIdRoute: typeof AuthenticatedAprovacoesIdRoute
   AuthenticatedAtividadeIdRoute: typeof AuthenticatedAtividadeIdRoute
+  AuthenticatedAprovacoesIndexRoute: typeof AuthenticatedAprovacoesIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -220,7 +262,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGestaoRoute: AuthenticatedGestaoRoute,
   AuthenticatedNovaAtividadeRoute: AuthenticatedNovaAtividadeRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
+  AuthenticatedAprovacoesIdRoute: AuthenticatedAprovacoesIdRoute,
   AuthenticatedAtividadeIdRoute: AuthenticatedAtividadeIdRoute,
+  AuthenticatedAprovacoesIndexRoute: AuthenticatedAprovacoesIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

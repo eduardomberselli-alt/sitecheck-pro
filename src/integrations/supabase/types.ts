@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      atividade_aprovacoes: {
+        Row: {
+          acao: Database["public"]["Enums"]["aprovacao_acao"]
+          aprovador_id: string
+          atividade_id: string
+          created_at: string
+          id: string
+          observacao: string | null
+        }
+        Insert: {
+          acao: Database["public"]["Enums"]["aprovacao_acao"]
+          aprovador_id: string
+          atividade_id: string
+          created_at?: string
+          id?: string
+          observacao?: string | null
+        }
+        Update: {
+          acao?: Database["public"]["Enums"]["aprovacao_acao"]
+          aprovador_id?: string
+          atividade_id?: string
+          created_at?: string
+          id?: string
+          observacao?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "atividade_aprovacoes_atividade_id_fkey"
+            columns: ["atividade_id"]
+            isOneToOne: false
+            referencedRelation: "atividades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       atividade_audios: {
         Row: {
           atividade_id: string
@@ -305,6 +340,7 @@ export type Database = {
     }
     Enums: {
       app_role: "colaborador" | "supervisor" | "administrador" | "super_admin"
+      aprovacao_acao: "aprovada" | "ajustes_solicitados" | "rejeitada"
       atividade_categoria:
         | "eletrica"
         | "hidraulica"
@@ -323,6 +359,9 @@ export type Database = {
         | "aguardando_aprovacao"
         | "aprovada"
         | "devolvida"
+        | "concluida"
+        | "necessita_ajustes"
+        | "rejeitada"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -451,6 +490,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["colaborador", "supervisor", "administrador", "super_admin"],
+      aprovacao_acao: ["aprovada", "ajustes_solicitados", "rejeitada"],
       atividade_categoria: [
         "eletrica",
         "hidraulica",
@@ -470,6 +510,9 @@ export const Constants = {
         "aguardando_aprovacao",
         "aprovada",
         "devolvida",
+        "concluida",
+        "necessita_ajustes",
+        "rejeitada",
       ],
     },
   },

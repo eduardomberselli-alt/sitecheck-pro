@@ -11,9 +11,18 @@ const STATUS: Record<string, { label: string; className: string }> = {
     className: "bg-warning/20 text-warning-foreground",
   },
   aprovada: { label: "Aprovada", className: "bg-success/15 text-success" },
+  concluida: { label: "Concluída", className: "bg-success/15 text-success" },
   devolvida: {
     label: "Devolvida",
     className: "bg-destructive/15 text-destructive",
+  },
+  necessita_ajustes: {
+    label: "Necessita ajustes",
+    className: "bg-warning/25 text-warning-foreground",
+  },
+  rejeitada: {
+    label: "Rejeitada",
+    className: "bg-destructive text-destructive-foreground",
   },
 };
 
