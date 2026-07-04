@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, Users2, Briefcase, Loader2 } from "lucide-react";
+import { Building2, Users2, Briefcase, Loader2, ShieldCheck, CheckCircle2, RotateCcw, Timer, Clock } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
