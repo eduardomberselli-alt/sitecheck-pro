@@ -26,17 +26,64 @@ function Gestao() {
     queryKey: ["gestao-stats"],
     enabled: canManage,
     queryFn: async () => {
-      const [cli, cond, ativ] = await Promise.all([
-        supabase.from("clientes").select("id", { count: "exact", head: true }),
-        supabase.from("condominios").select("id", { count: "exact", head: true }),
-        supabase.from("atividades").select("id, status", { count: "exact" }),
-      ]);
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      const hojeIso = hoje.toISOString();
+
+      const [cli, cond, ativ, aprovHoje, devolvHoje, horasAprov, tempoMedio] =
+        await Promise.all([
+          supabase.from("clientes").select("id", { count: "exact", head: true }),
+          supabase.from("condominios").select("id", { count: "exact", head: true }),
+          supabase.from("atividades").select("id, status", { count: "exact" }),
+          supabase
+            .from("atividade_aprovacoes")
+            .select("id", { count: "exact", head: true })
+            .eq("acao", "aprovada")
+            .gte("created_at", hojeIso),
+          supabase
+            .from("atividade_aprovacoes")
+            .select("id", { count: "exact", head: true })
+            .eq("acao", "ajustes_solicitados")
+            .gte("created_at", hojeIso),
+          supabase
+            .from("atividades")
+            .select("horas_trabalhadas")
+            .in("status", ["aprovada", "concluida"]),
+          supabase
+            .from("atividade_aprovacoes")
+            .select("created_at, atividade_id, atividades(updated_at, horario_termino)")
+            .eq("acao", "aprovada")
+            .order("created_at", { ascending: false })
+            .limit(30),
+        ]);
+
+      const totalHoras = (horasAprov.data ?? []).reduce(
+        (acc, r) => acc + Number(r.horas_trabalhadas ?? 0),
+        0,
+      );
+
+      const tempos = (tempoMedio.data ?? [])
+        .map((r) => {
+          const ativ = (r as unknown as { atividades: { horario_termino: string | null } | null }).atividades;
+          const t = ativ?.horario_termino;
+          if (!t) return null;
+          return (new Date(r.created_at).getTime() - new Date(t).getTime()) / 3600000;
+        })
+        .filter((v): v is number => v != null && v >= 0);
+      const tempoMedioH = tempos.length
+        ? tempos.reduce((a, b) => a + b, 0) / tempos.length
+        : 0;
+
       return {
         clientes: cli.count ?? 0,
         condominios: cond.count ?? 0,
         atividades: ativ.count ?? 0,
-        aguardando:
-          (ativ.data ?? []).filter((a) => a.status === "aguardando_aprovacao").length,
+        aguardando: (ativ.data ?? []).filter((a) => a.status === "aguardando_aprovacao")
+          .length,
+        aprovHoje: aprovHoje.count ?? 0,
+        devolvHoje: devolvHoje.count ?? 0,
+        horasAprovadas: totalHoras,
+        tempoMedioH,
       };
     },
   });
@@ -62,28 +109,41 @@ function Gestao() {
     );
   }
 
+  const s = stats.data;
+
   return (
     <AppShell title="Gestão" subtitle="Visão geral da operação">
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard icon={Users2} label="Clientes" value={stats.data?.clientes ?? 0} />
-        <StatCard icon={Building2} label="Condomínios" value={stats.data?.condominios ?? 0} />
-        <StatCard icon={Briefcase} label="Atividades" value={stats.data?.atividades ?? 0} />
-        <StatCard
-          icon={Briefcase}
-          label="Aguardando aprovação"
-          value={stats.data?.aguardando ?? 0}
-          highlight
-        />
-      </div>
+      <Link
+        to="/aprovacoes"
+        className="mb-4 flex items-center justify-between rounded-2xl bg-gradient-primary p-4 text-primary-foreground shadow-elevated"
+      >
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider opacity-80">
+            Fila de aprovações
+          </p>
+          <p className="mt-1 font-display text-3xl font-bold">
+            {s?.aguardando ?? 0}
+          </p>
+        </div>
+        <ShieldCheck className="h-8 w-8 opacity-90" />
+      </Link>
 
-      <div className="mt-6 rounded-2xl border border-dashed bg-card p-6 text-center">
-        <h3 className="font-display text-base font-semibold">
-          Módulo administrativo completo em breve
-        </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          A v1 foca no fluxo de campo. Cadastros completos de clientes,
-          equipes, aprovações e relatórios chegam na sequência.
-        </p>
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard icon={CheckCircle2} label="Aprovadas hoje" value={s?.aprovHoje ?? 0} />
+        <StatCard icon={RotateCcw} label="Devolvidas hoje" value={s?.devolvHoje ?? 0} />
+        <StatCard
+          icon={Timer}
+          label="Tempo médio aprov."
+          value={s ? `${s.tempoMedioH.toFixed(1)}h` : "—"}
+        />
+        <StatCard
+          icon={Clock}
+          label="Horas aprovadas"
+          value={s ? `${s.horasAprovadas.toFixed(1)}h` : "—"}
+        />
+        <StatCard icon={Users2} label="Clientes" value={s?.clientes ?? 0} />
+        <StatCard icon={Building2} label="Condomínios" value={s?.condominios ?? 0} />
+        <StatCard icon={Briefcase} label="Atividades" value={s?.atividades ?? 0} />
       </div>
     </AppShell>
   );
