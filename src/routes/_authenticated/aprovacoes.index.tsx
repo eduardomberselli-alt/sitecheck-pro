@@ -177,9 +177,9 @@ function AprovacoesList() {
                           <Mic className="h-3.5 w-3.5" /> {audios}
                         </span>
                       )}
-                      {r.responsavel?.nome && (
+                      {r.responsavelNome && (
                         <span className="truncate">
-                          por {r.responsavel.nome}
+                          por {r.responsavelNome}
                         </span>
                       )}
                     </div>
