@@ -385,12 +385,21 @@ function AtividadeDetail() {
           </div>
         </div>
       )}
-      {locked && a.status === "aprovada" && (
+      {locked && (a.status === "aprovada" || a.status === "concluida") && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-success/10 backdrop-blur safe-bottom">
           <div className="mx-auto flex max-w-md items-center gap-2 px-4 pt-3">
             <CheckCircle2 className="h-5 w-5 text-success" />
             <p className="text-sm font-medium text-success">
-              Atividade aprovada e registrada no histórico.
+              Atividade concluída e registrada no histórico.
+            </p>
+          </div>
+        </div>
+      )}
+      {locked && a.status === "rejeitada" && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-destructive/10 backdrop-blur safe-bottom">
+          <div className="mx-auto flex max-w-md items-center gap-2 px-4 pt-3">
+            <p className="text-sm font-medium text-destructive">
+              Atividade rejeitada pelo supervisor.
             </p>
           </div>
         </div>
