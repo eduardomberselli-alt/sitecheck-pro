@@ -43,9 +43,9 @@ type Row = {
   updated_at: string;
   responsavel_id: string | null;
   condominios: { nome: string; clientes: { nome: string } | null } | null;
-  responsavel: { nome: string } | null;
   fotos_count: { count: number }[];
   audios_count: { count: number }[];
+  responsavelNome?: string | null;
 };
 
 function AprovacoesList() {
@@ -67,12 +67,26 @@ function AprovacoesList() {
       const { data, error } = await supabase
         .from("atividades")
         .select(
-          "id, titulo, status, categoria, bloco, local, horario_inicio, horario_termino, horas_trabalhadas, data_prevista, updated_at, responsavel_id, condominios(nome, clientes(nome)), responsavel:profiles!atividades_responsavel_id_fkey(nome), fotos_count:atividade_fotos(count), audios_count:atividade_audios(count)",
+          "id, titulo, status, categoria, bloco, local, horario_inicio, horario_termino, horas_trabalhadas, data_prevista, updated_at, responsavel_id, condominios(nome, clientes(nome)), fotos_count:atividade_fotos(count), audios_count:atividade_audios(count)",
         )
         .eq("status", "aguardando_aprovacao")
         .order("updated_at", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as unknown as Row[];
+      const rows = (data ?? []) as unknown as Row[];
+      const ids = Array.from(
+        new Set(rows.map((r) => r.responsavel_id).filter((v): v is string => !!v)),
+      );
+      if (ids.length) {
+        const { data: profs } = await supabase
+          .from("profiles")
+          .select("id, nome")
+          .in("id", ids);
+        const map = new Map((profs ?? []).map((p) => [p.id, p.nome]));
+        rows.forEach((r) => {
+          r.responsavelNome = r.responsavel_id ? map.get(r.responsavel_id) ?? null : null;
+        });
+      }
+      return rows;
     },
   });
 
