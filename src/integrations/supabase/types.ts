@@ -55,6 +55,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           duracao_seg: number | null
+          execucao_id: string | null
           id: string
           storage_path: string
           transcricao: string | null
@@ -64,6 +65,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           duracao_seg?: number | null
+          execucao_id?: string | null
           id?: string
           storage_path: string
           transcricao?: string | null
@@ -73,6 +75,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           duracao_seg?: number | null
+          execucao_id?: string | null
           id?: string
           storage_path?: string
           transcricao?: string | null
@@ -85,6 +88,54 @@ export type Database = {
             referencedRelation: "atividades"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "atividade_audios_execucao_id_fkey"
+            columns: ["execucao_id"]
+            isOneToOne: false
+            referencedRelation: "atividade_execucoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      atividade_execucoes: {
+        Row: {
+          atividade_id: string
+          created_at: string
+          created_by: string | null
+          descricao_ia: string | null
+          id: string
+          observacao: string | null
+          transcricao: string | null
+          updated_at: string
+        }
+        Insert: {
+          atividade_id: string
+          created_at?: string
+          created_by?: string | null
+          descricao_ia?: string | null
+          id?: string
+          observacao?: string | null
+          transcricao?: string | null
+          updated_at?: string
+        }
+        Update: {
+          atividade_id?: string
+          created_at?: string
+          created_by?: string | null
+          descricao_ia?: string | null
+          id?: string
+          observacao?: string | null
+          transcricao?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "atividade_execucoes_atividade_id_fkey"
+            columns: ["atividade_id"]
+            isOneToOne: false
+            referencedRelation: "atividades"
+            referencedColumns: ["id"]
+          },
         ]
       }
       atividade_fotos: {
@@ -92,6 +143,7 @@ export type Database = {
           atividade_id: string
           created_at: string
           created_by: string | null
+          execucao_id: string | null
           id: string
           legenda: string | null
           storage_path: string
@@ -101,6 +153,7 @@ export type Database = {
           atividade_id: string
           created_at?: string
           created_by?: string | null
+          execucao_id?: string | null
           id?: string
           legenda?: string | null
           storage_path: string
@@ -110,6 +163,7 @@ export type Database = {
           atividade_id?: string
           created_at?: string
           created_by?: string | null
+          execucao_id?: string | null
           id?: string
           legenda?: string | null
           storage_path?: string
@@ -121,6 +175,13 @@ export type Database = {
             columns: ["atividade_id"]
             isOneToOne: false
             referencedRelation: "atividades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "atividade_fotos_execucao_id_fkey"
+            columns: ["execucao_id"]
+            isOneToOne: false
+            referencedRelation: "atividade_execucoes"
             referencedColumns: ["id"]
           },
         ]
