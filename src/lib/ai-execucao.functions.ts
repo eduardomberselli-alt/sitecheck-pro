@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 
@@ -14,6 +17,7 @@ const TranscribeInput = z.object({
  * e gera uma descrição técnica com google/gemini-3-flash-preview.
  */
 export const gerarDescricaoTecnica = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => TranscribeInput.parse(input))
   .handler(async ({ data }) => {
     const key = process.env.LOVABLE_API_KEY;
