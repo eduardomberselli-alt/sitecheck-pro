@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { Building2, Loader2 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,8 +26,9 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nome, setNome] = useState("");
+  const [confirmar, setConfirmar] = useState("");
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -42,42 +42,63 @@ function AuthPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setAviso(null);
+    const emailLimpo = email.trim().toLowerCase();
+    if (mode === "signup") {
+      if (!nome.trim()) {
+        toast.error("Informe seu nome.");
+        return;
+      }
+      if (password.length < 8) {
+        toast.error("A senha precisa ter pelo menos 8 caracteres.");
+        return;
+      }
+      if (password !== confirmar) {
+        toast.error("As senhas não conferem.");
+        return;
+      }
+    }
     setLoading(true);
     try {
       if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+          email: emailLimpo,
+          password,
+        });
         if (error) throw error;
       } else {
-        const { error } = await supabase.auth.signUp({
-          email,
+        const { data, error } = await supabase.auth.signUp({
+          email: emailLimpo,
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/app`,
-            data: { full_name: nome },
+            data: { full_name: nome.trim() },
           },
         });
         if (error) throw error;
-        toast.success("Conta criada. Já pode entrar.");
+        // E-mail já cadastrado: o Supabase devolve um usuário "falso" sem
+        // identidades (para não revelar quem tem conta).
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          throw new Error("User already registered");
+        }
+        if (data.session) {
+          // Confirmação de e-mail desligada: já entra direto.
+          toast.success("Conta criada!");
+        } else {
+          // Confirmação de e-mail ligada: antes o app dizia "já pode entrar",
+          // mas o login falhava até a pessoa clicar no link do e-mail.
+          setAviso(
+            `Enviamos um link de confirmação para ${emailLimpo}. Abra o e-mail (veja também o spam), clique no link e depois entre com sua senha.`,
+          );
+          setMode("signin");
+          setPassword("");
+          setConfirmar("");
+        }
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro ao autenticar";
-      toast.error(msg);
+      toast.error(traduzirErro(err));
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleGoogle() {
-    setGoogleLoading(true);
-    try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
-      if (result.error) throw result.error;
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro no login com Google";
-      toast.error(msg);
-      setGoogleLoading(false);
     }
   }
 
@@ -119,6 +140,11 @@ function AuthPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {aviso && (
+              <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
+                {aviso}
+              </div>
+            )}
             {mode === "signup" && (
               <div className="space-y-1.5">
                 <Label htmlFor="nome">Nome completo</Label>
@@ -153,38 +179,36 @@ function AuthPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={mode === "signup" ? 8 : undefined}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 className="h-12"
               />
+              {mode === "signup" && (
+                <p className="text-xs text-muted-foreground">
+                  Mínimo de 8 caracteres. Evite senhas comuns como 12345678.
+                </p>
+              )}
             </div>
+            {mode === "signup" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="confirmar">Confirmar senha</Label>
+                <Input
+                  id="confirmar"
+                  type="password"
+                  value={confirmar}
+                  onChange={(e) => setConfirmar(e.target.value)}
+                  required
+                  autoComplete="new-password"
+                  className="h-12"
+                />
+              </div>
+            )}
 
             <Button type="submit" disabled={loading} className="h-12 w-full text-base">
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {mode === "signin" ? "Entrar" : "Criar minha conta"}
             </Button>
           </form>
-
-          <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
-            <div className="h-px flex-1 bg-border" />
-            ou
-            <div className="h-px flex-1 bg-border" />
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleGoogle}
-            disabled={googleLoading}
-            className="h-12 w-full text-base"
-          >
-            {googleLoading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <GoogleIcon className="mr-2 h-5 w-5" />
-            )}
-            Continuar com Google
-          </Button>
 
           <p className="mt-4 text-center text-xs text-muted-foreground">
             O primeiro cadastro do sistema recebe acesso Super Administrador.
@@ -195,13 +219,25 @@ function AuthPage() {
   );
 }
 
-function GoogleIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <path
-        fill="#EA4335"
-        d="M12 10.2v3.9h5.5c-.2 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.9 3.4 14.7 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
-      />
-    </svg>
-  );
+/** Mensagens do Supabase vêm em inglês; traduz as mais comuns. */
+function traduzirErro(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  const m = msg.toLowerCase();
+  if (m.includes("invalid login credentials")) return "E-mail ou senha incorretos.";
+  if (m.includes("email not confirmed"))
+    return "Seu e-mail ainda não foi confirmado. Abra o link que enviamos (veja o spam).";
+  if (m.includes("already registered") || m.includes("already been registered"))
+    return "Este e-mail já tem conta. Use a aba Entrar.";
+  if (m.includes("pwned") || m.includes("weak") || m.includes("known to be"))
+    return "Essa senha é muito comum ou já vazou em outros sites. Escolha uma senha diferente.";
+  if (m.includes("password should be") || m.includes("password must"))
+    return "Senha fraca: use pelo menos 8 caracteres, misturando letras e números.";
+  if (m.includes("signups not allowed") || m.includes("signup is disabled"))
+    return "O cadastro de novas contas está desativado no servidor.";
+  if (m.includes("rate limit") || m.includes("too many"))
+    return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
+  if (m.includes("invalid") && m.includes("email")) return "E-mail inválido.";
+  if (m.includes("failed to fetch") || m.includes("network"))
+    return "Sem conexão com o servidor. Verifique a internet.";
+  return msg || "Erro ao autenticar.";
 }
