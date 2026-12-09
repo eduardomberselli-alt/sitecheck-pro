@@ -1,13 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Building2, HardHat, Loader2, ShieldCheck } from "lucide-react";
+import { Building2, Loader2 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { entrarDemo } from "@/lib/demo.functions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -30,38 +29,6 @@ function AuthPage() {
   const [confirmar, setConfirmar] = useState("");
   const [loading, setLoading] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [demoLoading, setDemoLoading] = useState<null | "supervisor" | "colaborador">(null);
-
-  async function handleDemo(perfil: "supervisor" | "colaborador") {
-    setDemoLoading(perfil);
-    try {
-      const { tokenHash } = await entrarDemo({ data: { perfil } });
-      const { error } = await supabase.auth.verifyOtp({
-        token_hash: tokenHash,
-        type: "magiclink",
-      });
-      if (error) throw error;
-      toast.success(
-        perfil === "supervisor"
-          ? "Você entrou como Eng. Marina (supervisora)"
-          : "Você entrou como Carlos (colaborador)",
-      );
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Não foi possível abrir a demonstração");
-      setDemoLoading(null);
-    }
-  }
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/app", replace: true });
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) navigate({ to: "/app", replace: true });
-    });
-    return () => sub.subscription.unsubscribe();
-  }, [navigate]);
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setAviso(null);
@@ -235,44 +202,6 @@ function AuthPage() {
           <p className="mt-4 text-center text-xs text-muted-foreground">
             O primeiro cadastro do sistema recebe acesso Super Administrador.
           </p>
-        </div>
-
-        <div className="mt-4 rounded-2xl border bg-card p-6 shadow-card">
-          <h2 className="font-display text-base font-semibold">Conhecer o app</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Demonstração com uma construtora fictícia executando serviços em um condomínio. Não
-            precisa de senha.
-          </p>
-          <div className="mt-4 grid gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleDemo("supervisor")}
-              disabled={demoLoading !== null}
-              className="h-12 justify-start text-base"
-            >
-              {demoLoading === "supervisor" ? (
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              ) : (
-                <ShieldCheck className="mr-2 h-5 w-5 text-primary" />
-              )}
-              Entrar como supervisor
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleDemo("colaborador")}
-              disabled={demoLoading !== null}
-              className="h-12 justify-start text-base"
-            >
-              {demoLoading === "colaborador" ? (
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              ) : (
-                <HardHat className="mr-2 h-5 w-5 text-primary" />
-              )}
-              Entrar como colaborador
-            </Button>
-          </div>
         </div>
       </main>
     </div>

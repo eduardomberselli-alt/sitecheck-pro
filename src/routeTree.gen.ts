@@ -12,12 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated/equipe'
 import { Route as AuthenticatedGestaoRouteImport } from './routes/_authenticated/gestao'
 import { Route as AuthenticatedNovaAtividadeRouteImport } from './routes/_authenticated/nova-atividade'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
+import { Route as RDemoRouteImport } from './routes/r.demo'
 import { Route as AuthenticatedAprovacoesIndexRouteImport } from './routes/_authenticated/aprovacoes.index'
 import { Route as AuthenticatedAprovacoesIdRouteImport } from './routes/_authenticated/aprovacoes.$id'
 import { Route as AuthenticatedAtividadeIdRouteImport } from './routes/_authenticated/atividade.$id'
@@ -34,6 +36,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -67,6 +74,11 @@ const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const RDemoRoute = RDemoRouteImport.update({
+  id: '/r/demo',
+  path: '/r/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAprovacoesIndexRoute =
   AuthenticatedAprovacoesIndexRouteImport.update({
     id: '/aprovacoes/',
@@ -89,12 +101,14 @@ const AuthenticatedAtividadeIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/demo': typeof DemoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app': typeof AuthenticatedAppRoute
   '/equipe': typeof AuthenticatedEquipeRoute
   '/gestao': typeof AuthenticatedGestaoRoute
   '/nova-atividade': typeof AuthenticatedNovaAtividadeRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/r/demo': typeof RDemoRoute
   '/aprovacoes/$id': typeof AuthenticatedAprovacoesIdRoute
   '/atividade/$id': typeof AuthenticatedAtividadeIdRoute
   '/aprovacoes/': typeof AuthenticatedAprovacoesIndexRoute
@@ -102,12 +116,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/demo': typeof DemoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app': typeof AuthenticatedAppRoute
   '/equipe': typeof AuthenticatedEquipeRoute
   '/gestao': typeof AuthenticatedGestaoRoute
   '/nova-atividade': typeof AuthenticatedNovaAtividadeRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/r/demo': typeof RDemoRoute
   '/aprovacoes/$id': typeof AuthenticatedAprovacoesIdRoute
   '/atividade/$id': typeof AuthenticatedAtividadeIdRoute
   '/aprovacoes': typeof AuthenticatedAprovacoesIndexRoute
@@ -117,12 +133,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/demo': typeof DemoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
   '/_authenticated/gestao': typeof AuthenticatedGestaoRoute
   '/_authenticated/nova-atividade': typeof AuthenticatedNovaAtividadeRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/r/demo': typeof RDemoRoute
   '/_authenticated/aprovacoes/$id': typeof AuthenticatedAprovacoesIdRoute
   '/_authenticated/atividade/$id': typeof AuthenticatedAtividadeIdRoute
   '/_authenticated/aprovacoes/': typeof AuthenticatedAprovacoesIndexRoute
@@ -132,12 +150,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/demo'
     | '/sitemap.xml'
     | '/app'
     | '/equipe'
     | '/gestao'
     | '/nova-atividade'
     | '/perfil'
+    | '/r/demo'
     | '/aprovacoes/$id'
     | '/atividade/$id'
     | '/aprovacoes/'
@@ -145,12 +165,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/demo'
     | '/sitemap.xml'
     | '/app'
     | '/equipe'
     | '/gestao'
     | '/nova-atividade'
     | '/perfil'
+    | '/r/demo'
     | '/aprovacoes/$id'
     | '/atividade/$id'
     | '/aprovacoes'
@@ -159,12 +181,14 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/demo'
     | '/sitemap.xml'
     | '/_authenticated/app'
     | '/_authenticated/equipe'
     | '/_authenticated/gestao'
     | '/_authenticated/nova-atividade'
     | '/_authenticated/perfil'
+    | '/r/demo'
     | '/_authenticated/aprovacoes/$id'
     | '/_authenticated/atividade/$id'
     | '/_authenticated/aprovacoes/'
@@ -174,7 +198,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  DemoRoute: typeof DemoRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  RDemoRoute: typeof RDemoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -198,6 +224,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -241,6 +274,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/perfil'
       preLoaderRoute: typeof AuthenticatedPerfilRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/r/demo': {
+      id: '/r/demo'
+      path: '/r/demo'
+      fullPath: '/r/demo'
+      preLoaderRoute: typeof RDemoRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/aprovacoes/': {
       id: '/_authenticated/aprovacoes/'
@@ -295,7 +335,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  DemoRoute: DemoRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  RDemoRoute: RDemoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
