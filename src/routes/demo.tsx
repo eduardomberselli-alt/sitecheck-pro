@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { supabase } from "@/integrations/supabase/client";
 import { entrarDemo } from "@/lib/demo.functions";
+import { reiniciarTutorialDemo } from "@/components/DemoTour";
 
 /**
  * Link direto da demonstração: abrir /demo (ou /r/demo) já entra no app como
@@ -59,6 +60,8 @@ function Demo() {
           navigate({ to: destino, replace: true });
           return;
         }
+        // Visitante novo (sem sessão): o tutorial começa do início.
+        if (!data.session) reiniciarTutorialDemo();
         if (data.session) await supabase.auth.signOut();
         // Troca de perfil: limpa o que o perfil anterior tinha carregado.
         qc.clear();
