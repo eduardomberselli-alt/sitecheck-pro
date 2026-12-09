@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { restaurarDemo } from "@/lib/demo.functions";
 import {
   Building2,
   Users2,
@@ -12,6 +14,7 @@ import {
   Clock,
   UserCog,
   ChevronRight,
+  RefreshCw,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +33,16 @@ function Gestao() {
   const { user } = useSession();
   const roles = useMyRoles(user?.id);
   const canManage = isAdminRole(roles.data);
+  const isDemo = !!user?.email?.endsWith(".demo@example.com");
+  const qc = useQueryClient();
+  const restaurarMut = useMutation({
+    mutationFn: () => restaurarDemo(),
+    onSuccess: () => {
+      toast.success("Demonstração restaurada");
+      qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const stats = useQuery({
     queryKey: ["gestao-stats"],
@@ -163,6 +176,17 @@ function Gestao() {
         <StatCard icon={Building2} label="Condomínios" value={s?.condominios ?? 0} />
         <StatCard icon={Briefcase} label="Atividades" value={s?.atividades ?? 0} />
       </div>
+
+      {isDemo && (
+        <button
+          onClick={() => restaurarMut.mutate()}
+          disabled={restaurarMut.isPending}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed bg-card p-4 text-sm font-medium text-muted-foreground disabled:opacity-60"
+        >
+          <RefreshCw className={`h-4 w-4 ${restaurarMut.isPending ? "animate-spin" : ""}`} />
+          Restaurar dados da demonstração
+        </button>
+      )}
     </AppShell>
   );
 }
