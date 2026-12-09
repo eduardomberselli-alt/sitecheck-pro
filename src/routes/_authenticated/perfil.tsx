@@ -73,6 +73,7 @@ function Perfil() {
 
   async function logout() {
     await supabase.auth.signOut();
+    qc.clear(); // não deixa dados do usuário anterior em cache
     navigate({ to: "/auth", replace: true });
   }
 

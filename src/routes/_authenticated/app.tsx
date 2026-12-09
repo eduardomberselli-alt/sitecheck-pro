@@ -80,6 +80,8 @@ function AppHome() {
   const query = useQuery({
     queryKey: ["minhas-atividades", user?.id],
     enabled: !!user?.id,
+    // Serviços novos e decisões do supervisor aparecem sem recarregar.
+    refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("atividades")

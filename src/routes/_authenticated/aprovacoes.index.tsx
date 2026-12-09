@@ -1,15 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import {
-  ChevronRight,
-  Clock,
-  Loader2,
-  MapPin,
-  Camera,
-  Mic,
-  ShieldCheck,
-} from "lucide-react";
+import { ChevronRight, Clock, Loader2, MapPin, Camera, Mic, ShieldCheck } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -21,10 +13,7 @@ import { useMyRoles, isAdminRole } from "@/hooks/use-role";
 
 export const Route = createFileRoute("/_authenticated/aprovacoes/")({
   head: () => ({
-    meta: [
-      { title: "Aprovações — PredialOS" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Aprovações — PredialOS" }, { name: "robots", content: "noindex" }],
   }),
   component: AprovacoesList,
 });
@@ -63,6 +52,8 @@ function AprovacoesList() {
   const query = useQuery({
     queryKey: ["aprovacoes-list"],
     enabled: canApprove,
+    // Novos envios dos colaboradores aparecem sem precisar recarregar.
+    refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("atividades")
@@ -77,13 +68,10 @@ function AprovacoesList() {
         new Set(rows.map((r) => r.responsavel_id).filter((v): v is string => !!v)),
       );
       if (ids.length) {
-        const { data: profs } = await supabase
-          .from("profiles")
-          .select("id, nome")
-          .in("id", ids);
+        const { data: profs } = await supabase.from("profiles").select("id, nome").in("id", ids);
         const map = new Map((profs ?? []).map((p) => [p.id, p.nome]));
         rows.forEach((r) => {
-          r.responsavelNome = r.responsavel_id ? map.get(r.responsavel_id) ?? null : null;
+          r.responsavelNome = r.responsavel_id ? (map.get(r.responsavel_id) ?? null) : null;
         });
       }
       return rows;
@@ -103,11 +91,7 @@ function AprovacoesList() {
   return (
     <AppShell
       title="Aprovações"
-      subtitle={
-        rows.length
-          ? `${rows.length} aguardando revisão`
-          : "Nenhuma pendência no momento"
-      }
+      subtitle={rows.length ? `${rows.length} aguardando revisão` : "Nenhuma pendência no momento"}
     >
       {query.isLoading && (
         <div className="flex items-center justify-center py-16 text-muted-foreground">
@@ -155,9 +139,7 @@ function AprovacoesList() {
                         <MapPin className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {r.condominios.nome}
-                          {r.condominios.clientes?.nome
-                            ? ` · ${r.condominios.clientes.nome}`
-                            : ""}
+                          {r.condominios.clientes?.nome ? ` · ${r.condominios.clientes.nome}` : ""}
                           {r.bloco ? ` · Bloco ${r.bloco}` : ""}
                         </span>
                       </div>
@@ -165,9 +147,7 @@ function AprovacoesList() {
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
-                        {r.horas_trabalhadas != null
-                          ? `${r.horas_trabalhadas.toFixed(2)}h`
-                          : "—"}
+                        {r.horas_trabalhadas != null ? `${r.horas_trabalhadas.toFixed(2)}h` : "—"}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Camera className="h-3.5 w-3.5" /> {fotos}
@@ -178,9 +158,7 @@ function AprovacoesList() {
                         </span>
                       )}
                       {r.responsavelNome && (
-                        <span className="truncate">
-                          por {r.responsavelNome}
-                        </span>
+                        <span className="truncate">por {r.responsavelNome}</span>
                       )}
                     </div>
                     <div className="text-[11px] text-muted-foreground/80">

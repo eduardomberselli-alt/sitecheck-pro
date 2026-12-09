@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Building2, Loader2 } from "lucide-react";
 import { z } from "zod";
 
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/demo")({
 function Demo() {
   const { perfil = "supervisor" } = Route.useSearch();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [erro, setErro] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0);
   const rodando = useRef(false);
@@ -58,6 +60,8 @@ function Demo() {
           return;
         }
         if (data.session) await supabase.auth.signOut();
+        // Troca de perfil: limpa o que o perfil anterior tinha carregado.
+        qc.clear();
 
         const { tokenHash } = await entrarDemo({ data: { perfil } });
         const { error } = await supabase.auth.verifyOtp({
@@ -72,7 +76,7 @@ function Demo() {
         rodando.current = false;
       }
     })();
-  }, [perfil, navigate, tentativa]);
+  }, [perfil, navigate, tentativa, qc]);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-hero px-6 text-center">

@@ -137,6 +137,28 @@ function AtividadeDetail() {
     },
   });
 
+  // Decisões do supervisor sobre esta atividade (aprovação, ajustes, rejeição).
+  const historico = useQuery({
+    queryKey: ["atividade-historico", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("atividade_aprovacoes")
+        .select("id, acao, observacao, created_at, aprovador_id")
+        .eq("atividade_id", id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      const ids = Array.from(new Set((data ?? []).map((h) => h.aprovador_id)));
+      const { data: perfis } = ids.length
+        ? await supabase.from("profiles").select("id, nome").in("id", ids)
+        : { data: [] as { id: string; nome: string }[] };
+      const nome = Object.fromEntries((perfis ?? []).map((p) => [p.id, p.nome]));
+      return (data ?? []).map((h) => ({
+        ...h,
+        aprovadorNome: nome[h.aprovador_id] ?? "Supervisor",
+      }));
+    },
+  });
+
   const iniciarMut = useMutation({
     mutationFn: async () => {
       const { error } = await supabase
@@ -348,6 +370,39 @@ function AtividadeDetail() {
               Observações do supervisor
             </h2>
             <p className="mt-2 text-sm text-warning-foreground">{a.observacoes_supervisor}</p>
+          </section>
+        )}
+
+        {(historico.data?.length ?? 0) > 0 && (
+          <section className="rounded-2xl border bg-card p-4 shadow-card">
+            <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              Retorno do supervisor
+            </h2>
+            <ul className="mt-3 space-y-3">
+              {historico.data!.map((h) => (
+                <li
+                  key={h.id}
+                  className="border-l-2 pl-3 text-sm"
+                  style={{ borderColor: "currentColor" }}
+                >
+                  <p className="font-medium">
+                    {h.acao === "aprovada"
+                      ? "✅ Aprovada"
+                      : h.acao === "ajustes_solicitados"
+                        ? "🔁 Ajustes solicitados"
+                        : "❌ Rejeitada"}
+                    <span className="ml-1 text-xs font-normal text-muted-foreground">
+                      · {h.aprovadorNome} ·{" "}
+                      {new Date(h.created_at).toLocaleString("pt-BR", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      })}
+                    </span>
+                  </p>
+                  {h.observacao && <p className="mt-0.5 text-muted-foreground">{h.observacao}</p>}
+                </li>
+              ))}
+            </ul>
           </section>
         )}
       </main>

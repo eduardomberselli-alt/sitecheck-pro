@@ -256,7 +256,10 @@ function AprovacaoDetail() {
         .from("atividades")
         .update({
           descricao,
-          observacoes_supervisor: observ,
+          // O motivo do ajuste/rejeição vai para o campo que o colaborador vê.
+          // Antes ficava só no histórico de aprovações, e o colaborador
+          // recebia a atividade de volta sem saber o que corrigir.
+          observacoes_supervisor: obs ?? observ,
           status: novoStatus,
         })
         .eq("id", id);
@@ -278,6 +281,7 @@ function AprovacaoDetail() {
       toast.success(msgs[vars.acao] ?? "Registrado");
       qc.invalidateQueries({ queryKey: ["aprovacoes-list"] });
       qc.invalidateQueries({ queryKey: ["gestao-stats"] });
+      qc.invalidateQueries({ queryKey: ["relatorio"] });
       navigate({ to: "/aprovacoes" });
     },
     onError: (e: Error) => toast.error(e.message),
