@@ -20,6 +20,7 @@ import { format, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import { supabase } from "@/integrations/supabase/client";
+import { formatDataLocal } from "@/lib/datas";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -40,10 +41,7 @@ type AprovacaoAcao = Database["public"]["Enums"]["aprovacao_acao"];
 
 export const Route = createFileRoute("/_authenticated/aprovacoes/$id")({
   head: () => ({
-    meta: [
-      { title: "Revisar atividade — PredialOS" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Revisar atividade — PredialOS" }, { name: "robots", content: "noindex" }],
   }),
   component: AprovacaoDetail,
 });
@@ -201,9 +199,7 @@ function AprovacaoDetail() {
     (async () => {
       const paths = (fotos.data ?? []).map((f) => f.storage_path);
       if (!paths.length) return;
-      const { data } = await supabase.storage
-        .from("atividade-fotos")
-        .createSignedUrls(paths, 3600);
+      const { data } = await supabase.storage.from("atividade-fotos").createSignedUrls(paths, 3600);
       const map: Record<string, string> = {};
       (data ?? []).forEach((s, i) => {
         if (s.signedUrl) map[(fotos.data ?? [])[i].id] = s.signedUrl;
@@ -265,14 +261,12 @@ function AprovacaoDetail() {
         })
         .eq("id", id);
       if (upErr) throw upErr;
-      const { error: hErr } = await supabase
-        .from("atividade_aprovacoes")
-        .insert({
-          atividade_id: id,
-          aprovador_id: user.id,
-          acao,
-          observacao: obs,
-        });
+      const { error: hErr } = await supabase.from("atividade_aprovacoes").insert({
+        atividade_id: id,
+        aprovador_id: user.id,
+        acao,
+        observacao: obs,
+      });
       if (hErr) throw hErr;
     },
     onSuccess: (_data, vars) => {
@@ -292,10 +286,7 @@ function AprovacaoDetail() {
   const deleteFotoMut = useMutation({
     mutationFn: async (foto: Foto) => {
       await supabase.storage.from("atividade-fotos").remove([foto.storage_path]);
-      const { error } = await supabase
-        .from("atividade_fotos")
-        .delete()
-        .eq("id", foto.id);
+      const { error } = await supabase.from("atividade_fotos").delete().eq("id", foto.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -339,12 +330,8 @@ function AprovacaoDetail() {
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div className="min-w-0 flex-1">
-            <p className="text-xs uppercase tracking-wider text-white/70">
-              Revisar atividade
-            </p>
-            <h1 className="mt-0.5 truncate font-display text-lg font-bold">
-              {a.titulo}
-            </h1>
+            <p className="text-xs uppercase tracking-wider text-white/70">Revisar atividade</p>
+            <h1 className="mt-0.5 truncate font-display text-lg font-bold">{a.titulo}</h1>
           </div>
           <StatusBadge status={a.status} />
         </div>
@@ -361,33 +348,17 @@ function AprovacaoDetail() {
             <Info
               label="Local"
               value={
-                [a.bloco ? `Bloco ${a.bloco}` : null, a.local]
-                  .filter(Boolean)
-                  .join(" · ") || "—"
+                [a.bloco ? `Bloco ${a.bloco}` : null, a.local].filter(Boolean).join(" · ") || "—"
               }
             />
-            <Info
-              label="Categoria"
-              value={CATEGORIA_LABEL[a.categoria] ?? a.categoria}
-            />
+            <Info label="Categoria" value={CATEGORIA_LABEL[a.categoria] ?? a.categoria} />
             <Info label="Responsável" value={responsavel.data ?? "—"} />
-            <Info
-              label="Data"
-              value={
-                a.data_prevista
-                  ? format(new Date(a.data_prevista), "dd/MM/yyyy", { locale: ptBR })
-                  : "—"
-              }
-            />
+            <Info label="Data" value={a.data_prevista ? formatDataLocal(a.data_prevista) : "—"} />
             <Info label="Início" value={fmtDateTime(a.horario_inicio)} />
             <Info label="Término" value={fmtDateTime(a.horario_termino)} />
             <Info
               label="Horas trabalhadas"
-              value={
-                a.horas_trabalhadas != null
-                  ? `${a.horas_trabalhadas.toFixed(2)} h`
-                  : "—"
-              }
+              value={a.horas_trabalhadas != null ? `${a.horas_trabalhadas.toFixed(2)} h` : "—"}
             />
           </dl>
         </section>
@@ -397,9 +368,7 @@ function AprovacaoDetail() {
             <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               Descrição do serviço
             </h2>
-            <span className="text-[11px] text-muted-foreground">
-              editável antes da aprovação
-            </span>
+            <span className="text-[11px] text-muted-foreground">editável antes da aprovação</span>
           </div>
           <Textarea
             className="mt-2 min-h-[120px]"
@@ -423,7 +392,10 @@ function AprovacaoDetail() {
           ) : (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {fotos.data!.map((f) => (
-                <div key={f.id} className="group relative aspect-square overflow-hidden rounded-xl bg-muted">
+                <div
+                  key={f.id}
+                  className="group relative aspect-square overflow-hidden rounded-xl bg-muted"
+                >
                   {fotoUrls[f.id] ? (
                     <button
                       type="button"
@@ -500,16 +472,11 @@ function AprovacaoDetail() {
               {historico.isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
               ) : (historico.data?.length ?? 0) === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Nenhuma ação registrada ainda.
-                </p>
+                <p className="text-sm text-muted-foreground">Nenhuma ação registrada ainda.</p>
               ) : (
                 <ul className="space-y-3">
                   {historico.data!.map((h) => (
-                    <li
-                      key={h.id}
-                      className="rounded-xl border bg-background p-3 text-sm"
-                    >
+                    <li key={h.id} className="rounded-xl border bg-background p-3 text-sm">
                       <div className="flex items-center justify-between gap-2">
                         <AcaoBadge acao={h.acao} />
                         <span className="text-[11px] text-muted-foreground">
@@ -526,9 +493,7 @@ function AprovacaoDetail() {
                       <p className="mt-1 text-xs text-muted-foreground">
                         por {aprovadores.data?.get(h.aprovador_id) ?? "—"}
                       </p>
-                      {h.observacao && (
-                        <p className="mt-2 whitespace-pre-wrap">{h.observacao}</p>
-                      )}
+                      {h.observacao && <p className="mt-2 whitespace-pre-wrap">{h.observacao}</p>}
                     </li>
                   ))}
                 </ul>
@@ -594,11 +559,7 @@ function AprovacaoDetail() {
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-w-3xl bg-transparent p-0 shadow-none border-0">
           {preview && (
-            <img
-              src={preview}
-              alt="Foto"
-              className="mx-auto max-h-[85vh] w-auto rounded-xl"
-            />
+            <img src={preview} alt="Foto" className="mx-auto max-h-[85vh] w-auto rounded-xl" />
           )}
         </DialogContent>
       </Dialog>

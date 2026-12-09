@@ -11,33 +11,45 @@ type Item = {
   primary?: boolean;
 };
 
+const GRID_COLS: Record<number, string> = {
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-4",
+  5: "grid-cols-5",
+};
+
 export function BottomNav() {
   const { pathname } = useLocation();
   const { user } = useSession();
   const roles = useMyRoles(user?.id);
   const isAdmin = isAdminRole(roles.data);
 
-  const items: Item[] = [
-    { to: "/app", label: "Atividades", icon: ListChecks, match: /^\/app\/?$/ },
-    { to: "/nova-atividade", label: "Nova", icon: Plus, match: /^\/nova-atividade/, primary: true },
-    ...(isAdmin
-      ? [
-          {
-            to: "/aprovacoes",
-            label: "Aprovações",
-            icon: ShieldCheck,
-            match: /^\/aprovacoes/,
-          } as Item,
-        ]
-      : [
-          { to: "/gestao", label: "Gestão", icon: Building, match: /^\/gestao/ } as Item,
-        ]),
-    { to: "/perfil", label: "Perfil", icon: User, match: /^\/perfil/ },
-  ];
+  // Antes o menu estava invertido: o colaborador via "Gestão" (área restrita
+  // para ele) e o supervisor não tinha atalho para a Gestão. Agora:
+  // - colaborador: Atividades e Perfil (só supervisores criam atividades)
+  // - supervisor/admin: Atividades, Nova, Aprovações, Gestão e Perfil
+  const items: Item[] = isAdmin
+    ? [
+        { to: "/app", label: "Atividades", icon: ListChecks, match: /^\/app\/?$/ },
+        { to: "/aprovacoes", label: "Aprovações", icon: ShieldCheck, match: /^\/aprovacoes/ },
+        {
+          to: "/nova-atividade",
+          label: "Nova",
+          icon: Plus,
+          match: /^\/nova-atividade/,
+          primary: true,
+        },
+        { to: "/gestao", label: "Gestão", icon: Building, match: /^\/(gestao|equipe)/ },
+        { to: "/perfil", label: "Perfil", icon: User, match: /^\/perfil/ },
+      ]
+    : [
+        { to: "/app", label: "Atividades", icon: ListChecks, match: /^\/app\/?$/ },
+        { to: "/perfil", label: "Perfil", icon: User, match: /^\/perfil/ },
+      ];
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur safe-bottom">
-      <ul className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 pt-2">
+      <ul className={`mx-auto grid max-w-md ${GRID_COLS[items.length]} gap-1 px-2 pt-2`}>
         {items.map((item) => {
           const active = item.match.test(pathname);
           const Icon = item.icon;

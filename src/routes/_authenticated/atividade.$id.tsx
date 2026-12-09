@@ -28,19 +28,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import {
-  StatusBadge,
-  PrioridadeBadge,
-  CATEGORIA_LABEL,
-} from "@/components/StatusBadge";
+import { StatusBadge, PrioridadeBadge, CATEGORIA_LABEL } from "@/components/StatusBadge";
 import { gerarDescricaoTecnica } from "@/lib/ai-execucao.functions";
+import { comprimirFoto, extensaoAudio } from "@/lib/imagem";
 
 export const Route = createFileRoute("/_authenticated/atividade/$id")({
   head: () => ({
-    meta: [
-      { title: "Atividade — PredialOS" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Atividade — PredialOS" }, { name: "robots", content: "noindex" }],
   }),
   component: AtividadeDetail,
 });
@@ -113,7 +107,7 @@ function AtividadeDetail() {
         .eq("atividade_id" as never, id)
         .order("created_at");
       if (error) throw error;
-      return ((data ?? []) as unknown) as Execucao[];
+      return (data ?? []) as unknown as Execucao[];
     },
   });
 
@@ -126,7 +120,7 @@ function AtividadeDetail() {
         .eq("atividade_id", id)
         .order("created_at");
       if (error) throw error;
-      return ((data ?? []) as unknown) as Foto[];
+      return (data ?? []) as unknown as Foto[];
     },
   });
 
@@ -139,7 +133,7 @@ function AtividadeDetail() {
         .eq("atividade_id", id)
         .order("created_at");
       if (error) throw error;
-      return ((data ?? []) as unknown) as Audio[];
+      return (data ?? []) as unknown as Audio[];
     },
   });
 
@@ -166,7 +160,9 @@ function AtividadeDetail() {
         .from("atividades")
         .update({
           status: "aguardando_aprovacao",
-          horario_termino: atividade.data?.horario_termino ?? now,
+          // Sempre o horário atual: quando o supervisor devolve para ajustes e o
+          // serviço é reenviado, antes ficava gravado o término do 1º envio.
+          horario_termino: now,
         })
         .eq("id", id);
       if (error) throw error;
@@ -242,9 +238,7 @@ function AtividadeDetail() {
             </div>
           )}
           {a.descricao && (
-            <p className="mt-3 text-sm leading-relaxed text-white/80">
-              {a.descricao}
-            </p>
+            <p className="mt-3 text-sm leading-relaxed text-white/80">{a.descricao}</p>
           )}
         </div>
       </header>
@@ -259,11 +253,19 @@ function AtividadeDetail() {
                 Tempo de serviço
               </p>
               <p className="mt-1 font-display text-lg font-semibold">
-                <LiveTimer inicio={a.horario_inicio} termino={a.horario_termino} horas={a.horas_trabalhadas} />
+                <LiveTimer
+                  inicio={a.horario_inicio}
+                  termino={a.horario_termino}
+                  horas={a.horas_trabalhadas}
+                />
               </p>
               {a.horario_inicio && (
                 <p className="text-xs text-muted-foreground">
-                  Iniciado {formatDistanceToNow(new Date(a.horario_inicio), { addSuffix: true, locale: ptBR })}
+                  Iniciado{" "}
+                  {formatDistanceToNow(new Date(a.horario_inicio), {
+                    addSuffix: true,
+                    locale: ptBR,
+                  })}
                 </p>
               )}
             </div>
@@ -334,7 +336,8 @@ function AtividadeDetail() {
             </div>
             <p className="mt-3 text-sm font-medium">Nenhum registro ainda</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Use o botão <span className="font-semibold">+ Registrar</span> para adicionar fotos e áudio.
+              Use o botão <span className="font-semibold">+ Registrar</span> para adicionar fotos e
+              áudio.
             </p>
           </div>
         ) : null}
@@ -344,9 +347,7 @@ function AtividadeDetail() {
             <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-warning-foreground">
               Observações do supervisor
             </h2>
-            <p className="mt-2 text-sm text-warning-foreground">
-              {a.observacoes_supervisor}
-            </p>
+            <p className="mt-2 text-sm text-warning-foreground">{a.observacoes_supervisor}</p>
           </section>
         )}
       </main>
@@ -368,7 +369,11 @@ function AtividadeDetail() {
           <div className="mx-auto max-w-md px-4 pt-3">
             <Button
               onClick={() => {
-                if ((execucoes.data?.length ?? 0) === 0 && orphanFotos.length === 0 && orphanAudios.length === 0) {
+                if (
+                  (execucoes.data?.length ?? 0) === 0 &&
+                  orphanFotos.length === 0 &&
+                  orphanAudios.length === 0
+                ) {
                   const ok = confirm("Nenhum registro foi feito. Concluir mesmo assim?");
                   if (!ok) return;
                 }
@@ -457,7 +462,11 @@ function WizardExecucao({
   const [descricao, setDescricao] = useState("");
   const [processingIA, setProcessingIA] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingMsg, setSavingMsg] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Prévias das fotos (criadas uma vez por arquivo e liberadas depois).
+  const previews = useMemo(() => fotos.map((f) => URL.createObjectURL(f)), [fotos]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   function addFotos(list: FileList | null) {
     if (!list) return;
@@ -466,21 +475,23 @@ function WizardExecucao({
   }
 
   async function runIA() {
-    if (!audioBlob) {
-      toast.error("Grave um áudio primeiro");
+    if (!audioBlob && !transcricao.trim()) {
+      toast.error("Grave um áudio ou digite uma anotação primeiro");
       return;
     }
     setProcessingIA(true);
     try {
-      const b64 = await blobToBase64(audioBlob);
+      // Com áudio: transcreve e descreve. Sem áudio: a IA usa o texto digitado.
       const res = (await gerarDescricaoTecnica({
-        data: {
-          audioBase64: b64,
-          mimeType: audioBlob.type || "audio/webm",
-          contexto,
-        },
+        data: audioBlob
+          ? {
+              audioBase64: await blobToBase64(audioBlob),
+              mimeType: audioBlob.type || "audio/webm",
+              contexto,
+            }
+          : { texto: transcricao, contexto },
       })) as { transcricao: string; descricao: string; aviso?: string };
-      setTranscricao(res.transcricao || "");
+      if (res.transcricao) setTranscricao(res.transcricao);
       if (res.descricao) setDescricao(res.descricao);
       if (res.aviso) toast.warning(res.aviso);
       else toast.success("Descrição gerada pela IA");
@@ -496,6 +507,7 @@ function WizardExecucao({
     try {
       const { data: userData } = await supabase.auth.getUser();
       const uid = userData.user?.id;
+      if (!uid) throw new Error("Sessão expirada. Entre novamente.");
 
       // 1) criar execução
       const { data: execData, error: execErr } = await supabase
@@ -512,12 +524,15 @@ function WizardExecucao({
       const execId = (execData as { id: string }).id;
 
       // 2) upload fotos
-      for (const f of fotos) {
-        const ext = (f.name.split(".").pop() ?? "jpg").toLowerCase();
+      for (const [i, f] of fotos.entries()) {
+        setSavingMsg(`Enviando foto ${i + 1} de ${fotos.length}...`);
+        const blob = await comprimirFoto(f);
+        const isJpeg = blob !== f || /jpe?g$/i.test(f.name);
+        const ext = isJpeg ? "jpg" : (f.name.split(".").pop() ?? "jpg").toLowerCase();
         const path = `${atividadeId}/${execId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from("atividade-fotos")
-          .upload(path, f, { contentType: f.type || "image/jpeg" });
+          .upload(path, blob, { contentType: blob === f ? f.type || "image/jpeg" : "image/jpeg" });
         if (upErr) throw upErr;
         const { error: insErr } = await supabase.from("atividade_fotos").insert({
           atividade_id: atividadeId,
@@ -530,7 +545,9 @@ function WizardExecucao({
 
       // 3) upload áudio
       if (audioBlob) {
-        const path = `${atividadeId}/${execId}/${Date.now()}.webm`;
+        setSavingMsg("Enviando áudio...");
+        const ext = extensaoAudio(audioBlob.type || "audio/webm");
+        const path = `${atividadeId}/${execId}/${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from("atividade-audios")
           .upload(path, audioBlob, { contentType: audioBlob.type || "audio/webm" });
@@ -552,6 +569,7 @@ function WizardExecucao({
       toast.error(e instanceof Error ? e.message : "Falha ao salvar");
     } finally {
       setSaving(false);
+      setSavingMsg("");
     }
   }
 
@@ -568,9 +586,7 @@ function WizardExecucao({
           >
             <X className="h-5 w-5" />
           </button>
-          <div className="font-display text-base font-semibold">
-            Registrar execução
-          </div>
+          <div className="font-display text-base font-semibold">Registrar execução</div>
           <div className="w-9" />
         </div>
 
@@ -597,12 +613,11 @@ function WizardExecucao({
               </p>
               <div className="grid grid-cols-3 gap-2">
                 {fotos.map((f, i) => (
-                  <div key={i} className="relative aspect-square overflow-hidden rounded-xl bg-muted">
-                    <img
-                      src={URL.createObjectURL(f)}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
+                  <div
+                    key={i}
+                    className="relative aspect-square overflow-hidden rounded-xl bg-muted"
+                  >
+                    <img src={previews[i]} alt="" className="h-full w-full object-cover" />
                     <button
                       onClick={() => setFotos((prev) => prev.filter((_, j) => j !== i))}
                       className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white"
@@ -642,9 +657,7 @@ function WizardExecucao({
                 <Camera className="mr-2 h-5 w-5" />
                 {fotos.length === 0 ? "Abrir câmera" : "Adicionar mais fotos"}
               </Button>
-              <p className="text-center text-xs text-muted-foreground">
-                {fotos.length}/10 fotos
-              </p>
+              <p className="text-center text-xs text-muted-foreground">{fotos.length}/10 fotos</p>
             </div>
           )}
 
@@ -675,12 +688,12 @@ function WizardExecucao({
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  A IA transcreve seu áudio e escreve um texto pronto para o relatório.
-                  Você pode editar antes de salvar.
+                  A IA transcreve seu áudio e escreve um texto pronto para o relatório. Você pode
+                  editar antes de salvar.
                 </p>
               </div>
 
-              {audioBlob ? (
+              {audioBlob || transcricao.trim() ? (
                 <Button
                   onClick={runIA}
                   disabled={processingIA}
@@ -700,14 +713,14 @@ function WizardExecucao({
                 </Button>
               ) : (
                 <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
-                  Nenhum áudio gravado. Você pode escrever a descrição manualmente abaixo.
+                  Nenhum áudio ou anotação. Você pode escrever a descrição manualmente abaixo.
                 </p>
               )}
 
               {transcricao && (
                 <div>
                   <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Transcrição do áudio
+                    {audioBlob ? "Transcrição do áudio" : "Anotação digitada"}
                   </label>
                   <p className="rounded-xl bg-muted p-3 text-sm italic text-muted-foreground">
                     "{transcricao}"
@@ -732,14 +745,14 @@ function WizardExecucao({
 
           {step === 4 && (
             <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Revise o registro antes de salvar.
-              </p>
+              <p className="text-sm text-muted-foreground">Revise o registro antes de salvar.</p>
               <SummaryRow label="Fotos" value={`${fotos.length}`} />
               <SummaryRow label="Áudio" value={audioBlob ? formatSec(audioDur) : "—"} />
               <SummaryRow
                 label="Descrição"
-                value={descricao ? `${descricao.slice(0, 60)}${descricao.length > 60 ? "…" : ""}` : "—"}
+                value={
+                  descricao ? `${descricao.slice(0, 60)}${descricao.length > 60 ? "…" : ""}` : "—"
+                }
               />
             </div>
           )}
@@ -775,7 +788,7 @@ function WizardExecucao({
               className="h-12 flex-1 text-base"
             >
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Salvar registro
+              {saving ? savingMsg || "Salvando..." : "Salvar registro"}
             </Button>
           )}
         </div>
@@ -807,7 +820,25 @@ function AudioStep({
   const tickRef = useRef<number | null>(null);
   const audioUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
 
+  // Libera o microfone se o wizard for fechado durante a gravação.
+  useEffect(() => {
+    return () => {
+      if (tickRef.current) window.clearInterval(tickRef.current);
+      const rec = recorderRef.current;
+      if (rec && rec.state !== "inactive") {
+        rec.onstop = null;
+        rec.stop();
+        rec.stream.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
+
   async function start() {
+    if (recording) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      toast.error("Este navegador não grava áudio. Digite a anotação abaixo.");
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const rec = new MediaRecorder(stream);
@@ -815,7 +846,9 @@ function AudioStep({
       rec.ondataavailable = (e) => e.data.size > 0 && chunksRef.current.push(e.data);
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
-        const b = new Blob(chunksRef.current, { type: "audio/webm" });
+        // Usa o formato real do navegador: iPhone grava audio/mp4, não webm.
+        // Rotular como webm fazia a transcrição falhar no iPhone.
+        const b = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
         const dur = Math.round((Date.now() - startedAtRef.current) / 1000);
         onRecorded(b, dur);
       };
@@ -827,13 +860,18 @@ function AudioStep({
       tickRef.current = window.setInterval(() => {
         setElapsed(Math.floor((Date.now() - startedAtRef.current) / 1000));
       }, 500);
-    } catch {
-      toast.error("Não foi possível acessar o microfone");
+    } catch (e) {
+      toast.error(
+        e instanceof Error && e.name === "NotAllowedError"
+          ? "Permita o uso do microfone nas configurações do navegador."
+          : "Não foi possível acessar o microfone",
+      );
     }
   }
 
   function stop() {
-    recorderRef.current?.stop();
+    const rec = recorderRef.current;
+    if (rec && rec.state !== "inactive") rec.stop();
     setRecording(false);
     if (tickRef.current) window.clearInterval(tickRef.current);
   }
@@ -846,39 +884,27 @@ function AudioStep({
 
       {!blob ? (
         <button
-          onMouseDown={start}
-          onMouseUp={stop}
-          onTouchStart={(e) => {
-            e.preventDefault();
-            start();
-          }}
-          onTouchEnd={(e) => {
-            e.preventDefault();
-            stop();
-          }}
+          type="button"
+          // Só "toque para gravar / toque para parar". Antes havia também
+          // "segure para falar": no computador, um clique iniciava, parava e
+          // reiniciava a gravação em seguida.
           onClick={recording ? stop : start}
           className={`grid h-40 w-full place-items-center rounded-2xl text-white shadow-elevated transition ${
-            recording
-              ? "animate-pulse bg-destructive"
-              : "bg-primary active:scale-[0.98]"
+            recording ? "animate-pulse bg-destructive" : "bg-primary active:scale-[0.98]"
           }`}
         >
           <div className="flex flex-col items-center gap-2">
             {recording ? (
               <>
                 <Square className="h-10 w-10 fill-current" />
-                <span className="font-display text-lg font-semibold">
-                  {formatSec(elapsed)}
-                </span>
+                <span className="font-display text-lg font-semibold">{formatSec(elapsed)}</span>
                 <span className="text-xs opacity-80">Toque para parar</span>
               </>
             ) : (
               <>
                 <Mic className="h-12 w-12" />
-                <span className="font-display text-lg font-semibold">
-                  Toque para gravar
-                </span>
-                <span className="text-xs opacity-80">ou segure enquanto fala</span>
+                <span className="font-display text-lg font-semibold">Toque para gravar</span>
+                <span className="text-xs opacity-80">e toque de novo para parar</span>
               </>
             )}
           </div>
@@ -963,7 +989,10 @@ function ExecucaoItem({
     for (const a of audios) {
       await supabase.storage.from("atividade-audios").remove([a.storage_path]);
     }
-    await supabase.from("atividade_execucoes" as never).delete().eq("id" as never, execucao.id);
+    await supabase
+      .from("atividade_execucoes" as never)
+      .delete()
+      .eq("id" as never, execucao.id);
     onDeleted();
   }
 
@@ -1001,7 +1030,12 @@ function ExecucaoItem({
           {fotos.map((f) => (
             <div key={f.id} className="aspect-square overflow-hidden rounded-md bg-muted">
               {fotoUrls[f.id] ? (
-                <img src={fotoUrls[f.id]} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img
+                  src={fotoUrls[f.id]}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <div className="flex h-full items-center justify-center">
                   <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
@@ -1023,9 +1057,7 @@ function ExecucaoItem({
       )}
 
       {execucao.transcricao && !execucao.descricao_ia && (
-        <p className="mt-2 text-sm italic text-muted-foreground">
-          "{execucao.transcricao}"
-        </p>
+        <p className="mt-2 text-sm italic text-muted-foreground">"{execucao.transcricao}"</p>
       )}
     </div>
   );
@@ -1077,7 +1109,10 @@ function OrphanAttachments({ fotos, audios }: { fotos: Foto[]; audios: Audio[] }
       )}
       {audios.length > 0 && (
         <div className="mt-2 space-y-1.5">
-          {audios.map((a) => aurls[a.id] && <audio key={a.id} controls src={aurls[a.id]} className="h-9 w-full" />)}
+          {audios.map(
+            (a) =>
+              aurls[a.id] && <audio key={a.id} controls src={aurls[a.id]} className="h-9 w-full" />,
+          )}
         </div>
       )}
     </div>
