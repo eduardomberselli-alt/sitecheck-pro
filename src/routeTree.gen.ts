@@ -15,10 +15,12 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedCondominiosRouteImport } from './routes/_authenticated/condominios'
 import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated/equipe'
 import { Route as AuthenticatedGestaoRouteImport } from './routes/_authenticated/gestao'
 import { Route as AuthenticatedNovaAtividadeRouteImport } from './routes/_authenticated/nova-atividade'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
+import { Route as AuthenticatedRelatorioRouteImport } from './routes/_authenticated/relatorio'
 import { Route as RDemoRouteImport } from './routes/r.demo'
 import { Route as AuthenticatedAprovacoesIndexRouteImport } from './routes/_authenticated/aprovacoes.index'
 import { Route as AuthenticatedAprovacoesIdRouteImport } from './routes/_authenticated/aprovacoes.$id'
@@ -53,6 +55,12 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   path: '/app',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCondominiosRoute =
+  AuthenticatedCondominiosRouteImport.update({
+    id: '/condominios',
+    path: '/condominios',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEquipeRoute = AuthenticatedEquipeRouteImport.update({
   id: '/equipe',
   path: '/equipe',
@@ -72,6 +80,11 @@ const AuthenticatedNovaAtividadeRoute =
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRelatorioRoute = AuthenticatedRelatorioRouteImport.update({
+  id: '/relatorio',
+  path: '/relatorio',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const RDemoRoute = RDemoRouteImport.update({
@@ -104,10 +117,12 @@ export interface FileRoutesByFullPath {
   '/demo': typeof DemoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app': typeof AuthenticatedAppRoute
+  '/condominios': typeof AuthenticatedCondominiosRoute
   '/equipe': typeof AuthenticatedEquipeRoute
   '/gestao': typeof AuthenticatedGestaoRoute
   '/nova-atividade': typeof AuthenticatedNovaAtividadeRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/relatorio': typeof AuthenticatedRelatorioRoute
   '/r/demo': typeof RDemoRoute
   '/aprovacoes/$id': typeof AuthenticatedAprovacoesIdRoute
   '/atividade/$id': typeof AuthenticatedAtividadeIdRoute
@@ -119,10 +134,12 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/app': typeof AuthenticatedAppRoute
+  '/condominios': typeof AuthenticatedCondominiosRoute
   '/equipe': typeof AuthenticatedEquipeRoute
   '/gestao': typeof AuthenticatedGestaoRoute
   '/nova-atividade': typeof AuthenticatedNovaAtividadeRoute
   '/perfil': typeof AuthenticatedPerfilRoute
+  '/relatorio': typeof AuthenticatedRelatorioRoute
   '/r/demo': typeof RDemoRoute
   '/aprovacoes/$id': typeof AuthenticatedAprovacoesIdRoute
   '/atividade/$id': typeof AuthenticatedAtividadeIdRoute
@@ -136,10 +153,12 @@ export interface FileRoutesById {
   '/demo': typeof DemoRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
+  '/_authenticated/condominios': typeof AuthenticatedCondominiosRoute
   '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
   '/_authenticated/gestao': typeof AuthenticatedGestaoRoute
   '/_authenticated/nova-atividade': typeof AuthenticatedNovaAtividadeRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
+  '/_authenticated/relatorio': typeof AuthenticatedRelatorioRoute
   '/r/demo': typeof RDemoRoute
   '/_authenticated/aprovacoes/$id': typeof AuthenticatedAprovacoesIdRoute
   '/_authenticated/atividade/$id': typeof AuthenticatedAtividadeIdRoute
@@ -153,10 +172,12 @@ export interface FileRouteTypes {
     | '/demo'
     | '/sitemap.xml'
     | '/app'
+    | '/condominios'
     | '/equipe'
     | '/gestao'
     | '/nova-atividade'
     | '/perfil'
+    | '/relatorio'
     | '/r/demo'
     | '/aprovacoes/$id'
     | '/atividade/$id'
@@ -168,10 +189,12 @@ export interface FileRouteTypes {
     | '/demo'
     | '/sitemap.xml'
     | '/app'
+    | '/condominios'
     | '/equipe'
     | '/gestao'
     | '/nova-atividade'
     | '/perfil'
+    | '/relatorio'
     | '/r/demo'
     | '/aprovacoes/$id'
     | '/atividade/$id'
@@ -184,10 +207,12 @@ export interface FileRouteTypes {
     | '/demo'
     | '/sitemap.xml'
     | '/_authenticated/app'
+    | '/_authenticated/condominios'
     | '/_authenticated/equipe'
     | '/_authenticated/gestao'
     | '/_authenticated/nova-atividade'
     | '/_authenticated/perfil'
+    | '/_authenticated/relatorio'
     | '/r/demo'
     | '/_authenticated/aprovacoes/$id'
     | '/_authenticated/atividade/$id'
@@ -247,6 +272,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/condominios': {
+      id: '/_authenticated/condominios'
+      path: '/condominios'
+      fullPath: '/condominios'
+      preLoaderRoute: typeof AuthenticatedCondominiosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/equipe': {
       id: '/_authenticated/equipe'
       path: '/equipe'
@@ -273,6 +305,13 @@ declare module '@tanstack/react-router' {
       path: '/perfil'
       fullPath: '/perfil'
       preLoaderRoute: typeof AuthenticatedPerfilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/relatorio': {
+      id: '/_authenticated/relatorio'
+      path: '/relatorio'
+      fullPath: '/relatorio'
+      preLoaderRoute: typeof AuthenticatedRelatorioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/r/demo': {
@@ -308,10 +347,12 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
+  AuthenticatedCondominiosRoute: typeof AuthenticatedCondominiosRoute
   AuthenticatedEquipeRoute: typeof AuthenticatedEquipeRoute
   AuthenticatedGestaoRoute: typeof AuthenticatedGestaoRoute
   AuthenticatedNovaAtividadeRoute: typeof AuthenticatedNovaAtividadeRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
+  AuthenticatedRelatorioRoute: typeof AuthenticatedRelatorioRoute
   AuthenticatedAprovacoesIdRoute: typeof AuthenticatedAprovacoesIdRoute
   AuthenticatedAtividadeIdRoute: typeof AuthenticatedAtividadeIdRoute
   AuthenticatedAprovacoesIndexRoute: typeof AuthenticatedAprovacoesIndexRoute
@@ -319,10 +360,12 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRoute,
+  AuthenticatedCondominiosRoute: AuthenticatedCondominiosRoute,
   AuthenticatedEquipeRoute: AuthenticatedEquipeRoute,
   AuthenticatedGestaoRoute: AuthenticatedGestaoRoute,
   AuthenticatedNovaAtividadeRoute: AuthenticatedNovaAtividadeRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
+  AuthenticatedRelatorioRoute: AuthenticatedRelatorioRoute,
   AuthenticatedAprovacoesIdRoute: AuthenticatedAprovacoesIdRoute,
   AuthenticatedAtividadeIdRoute: AuthenticatedAtividadeIdRoute,
   AuthenticatedAprovacoesIndexRoute: AuthenticatedAprovacoesIndexRoute,

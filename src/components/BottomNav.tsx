@@ -39,7 +39,7 @@ export function BottomNav() {
           match: /^\/nova-atividade/,
           primary: true,
         },
-        { to: "/gestao", label: "Gestão", icon: Building, match: /^\/(gestao|equipe)/ },
+        { to: "/gestao", label: "Gestão", icon: Building, match: /^\/(gestao|equipe|relatorio|condominios)/ },
         { to: "/perfil", label: "Perfil", icon: User, match: /^\/perfil/ },
       ]
     : [

@@ -138,7 +138,54 @@ type Seed = {
   execucao?: { transcricao: string; descricao: string };
   observacaoSupervisor?: string;
   aprovacao?: { acao: Database["public"]["Enums"]["aprovacao_acao"]; obs: string };
+  devolvidaAntes?: string; // ajuste pedido antes da aprovação final (histórico)
 };
+
+/**
+ * Histórico de serviços já aprovados nos últimos 30 dias, para os relatórios
+ * de 7 e 30 dias e o ranking da equipe mostrarem números logo de cara.
+ */
+const HISTORICO: Array<
+  [
+    titulo: string,
+    categoria: Categoria,
+    responsavel: string,
+    diasAtras: number,
+    horas: number,
+    bloco: string,
+    local: string,
+  ]
+> = [
+  [
+    "Reparo de interruptor do salão de festas",
+    "eletrica",
+    "carlos",
+    1,
+    1.5,
+    "A",
+    "Salão de festas",
+  ],
+  ["Pintura da guarita", "pintura", "juliana", 2, 6, "A", "Guarita"],
+  ["Troca do registro da área de serviço do 104", "hidraulica", "rafael", 3, 2.5, "B", "Apto 104"],
+  ["Limpeza da caixa d'água", "limpeza", "juliana", 5, 5, "B", "Cobertura"],
+  ["Revisão das bombas de recalque", "preventiva", "rafael", 6, 3, "B", "Casa de bombas"],
+  ["Iluminação de emergência – teste mensal", "preventiva", "carlos", 8, 2, "A", "Escadas"],
+  ["Retoque de pintura no hall do Bloco B", "pintura", "juliana", 11, 4, "B", "Hall de entrada"],
+  ["Desentupimento da rede de esgoto da garagem", "corretiva", "rafael", 13, 3.5, "B", "Garagem"],
+  [
+    "Troca de lâmpadas do estacionamento externo",
+    "eletrica",
+    "carlos",
+    16,
+    2.5,
+    "A",
+    "Estacionamento",
+  ],
+  ["Poda e limpeza do jardim frontal", "jardinagem", "juliana", 19, 4, "A", "Jardim frontal"],
+  ["Vedação de janelas do 5º andar", "impermeabilizacao", "rafael", 22, 5, "A", "Fachada norte"],
+  ["Manutenção do portão da garagem", "corretiva", "carlos", 25, 3, "B", "Portão da garagem"],
+  ["Lavagem da fachada do térreo", "fachada", "juliana", 28, 6, "A", "Fachada"],
+];
 
 const ATIVIDADES: Seed[] = [
   {
@@ -264,6 +311,94 @@ async function recriarAtividades(admin: Admin, condId: string, ids: Ids) {
   // Apaga as atividades da demo (fotos, áudios, execuções e aprovações saem em cascata).
   await admin.from("atividades").delete().eq("condominio_id", condId);
 
+  // Histórico aprovado dos últimos 30 dias (uma devolução no meio, para o ranking)
+  for (const [
+    i,
+    [titulo, categoria, resp, diasAtras, horas, bloco, local],
+  ] of HISTORICO.entries()) {
+    const termino = horasAtras(diasAtras * 24 + 3);
+    const inicio = horasAtras(diasAtras * 24 + 3 + horas);
+    const { data: ativ, error } = await admin
+      .from("atividades")
+      .insert({
+        condominio_id: condId,
+        titulo,
+        descricao: "Serviço de rotina registrado na demonstração.",
+        categoria,
+        prioridade: "media",
+        status: "concluida",
+        bloco,
+        local,
+        responsavel_id: ids[resp],
+        created_by: ids.supervisor,
+        data_prevista: dia(-diasAtras),
+        horario_inicio: inicio,
+        horario_termino: termino,
+        created_at: horasAtras(diasAtras * 24 + 30),
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    await admin.from("atividade_execucoes").insert({
+      atividade_id: ativ.id,
+      created_by: ids[resp],
+      transcricao: `${titulo} feito.`,
+      descricao_ia: `${titulo} executado conforme solicitado, com verificação final do funcionamento e limpeza do local.`,
+      created_at: termino,
+    });
+    if (i === 4) {
+      await admin.from("atividade_aprovacoes").insert({
+        atividade_id: ativ.id,
+        aprovador_id: ids.supervisor,
+        acao: "ajustes_solicitados",
+        observacao: "Enviar foto do painel da bomba ligado.",
+        created_at: horasAtras(diasAtras * 24 + 2),
+      });
+    }
+    await admin.from("atividade_aprovacoes").insert({
+      atividade_id: ativ.id,
+      aprovador_id: ids.supervisor,
+      acao: "aprovada",
+      observacao: "Ok.",
+      created_at: horasAtras(diasAtras * 24 + 1),
+    });
+  }
+
+  // Um serviço rejeitado (aparece em "Não aprovadas" e no relatório)
+  {
+    const { data: rej, error } = await admin
+      .from("atividades")
+      .insert({
+        condominio_id: condId,
+        titulo: "Instalação de tomada extra na portaria",
+        descricao: "Tomada para o novo monitor das câmeras.",
+        categoria: "eletrica",
+        prioridade: "baixa",
+        status: "rejeitada",
+        bloco: "A",
+        local: "Portaria",
+        responsavel_id: ids.carlos,
+        created_by: ids.supervisor,
+        data_prevista: dia(-4),
+        horario_inicio: horasAtras(4 * 24 + 5),
+        horario_termino: horasAtras(4 * 24 + 4),
+        observacoes_supervisor:
+          "Serviço feito fora do padrão: tomada sem aterramento. Será refeito por empresa terceirizada.",
+        created_at: horasAtras(6 * 24),
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    await admin.from("atividade_aprovacoes").insert({
+      atividade_id: rej.id,
+      aprovador_id: ids.supervisor,
+      acao: "rejeitada",
+      observacao:
+        "Serviço feito fora do padrão: tomada sem aterramento. Será refeito por empresa terceirizada.",
+      created_at: horasAtras(4 * 24 + 1),
+    });
+  }
+
   for (const s of ATIVIDADES) {
     const { data: ativ, error } = await admin
       .from("atividades")
@@ -330,11 +465,15 @@ export const entrarDemo = createServerFn({ method: "POST" })
     const ids = await garantirUsuarios(admin);
     const condId = await garantirCondominio(admin);
 
-    const { count } = await admin
+    // Recria se não houver dados ou se forem de uma versão antiga da demo
+    // (sem o histórico de 30 dias).
+    const { data: marcador } = await admin
       .from("atividades")
-      .select("id", { count: "exact", head: true })
-      .eq("condominio_id", condId);
-    if (!count) await recriarAtividades(admin, condId, ids);
+      .select("id")
+      .eq("condominio_id", condId)
+      .eq("titulo", HISTORICO[0][0])
+      .limit(1);
+    if (!marcador?.length) await recriarAtividades(admin, condId, ids);
 
     const email = data.perfil === "supervisor" ? SUPERVISOR.email : COLABORADORES[0].email;
     const { data: link, error } = await admin.auth.admin.generateLink({

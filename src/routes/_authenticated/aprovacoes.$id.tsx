@@ -324,6 +324,13 @@ function AprovacaoDetail() {
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <Link
             to="/aprovacoes"
+            onClick={(e) => {
+              // Volta para onde veio (fila ou relatório).
+              if (window.history.length > 1) {
+                e.preventDefault();
+                window.history.back();
+              }
+            }}
             className="grid h-10 w-10 place-items-center rounded-xl bg-white/10"
             aria-label="Voltar"
           >
@@ -513,47 +520,58 @@ function AprovacaoDetail() {
         </Button>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 px-4 pb-4 pt-3 backdrop-blur safe-bottom">
-        <div className="mx-auto grid max-w-3xl grid-cols-3 gap-2">
-          <Button
-            variant="destructive"
-            onClick={() => {
-              setMotivo("");
-              setDialog("rejeitar");
-            }}
-            disabled={decideMut.isPending}
-          >
-            <XCircle className="h-4 w-4" /> Rejeitar
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setMotivo("");
-              setDialog("ajustes");
-            }}
-            disabled={decideMut.isPending}
-          >
-            <RotateCcw className="h-4 w-4" /> Ajustes
-          </Button>
-          <Button
-            onClick={() =>
-              decideMut.mutate({
-                acao: "aprovada",
-                novoStatus: "concluida",
-                obs: null,
-              })
-            }
-            disabled={decideMut.isPending}
-          >
-            {decideMut.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4" />
-            )}
-            Aprovar
-          </Button>
+      {/* Aberta a partir dos relatórios, a atividade pode já estar decidida:
+          aí mostra só o status, sem os botões de decisão. */}
+      {a.status !== "aguardando_aprovacao" ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 px-4 pb-4 pt-3 backdrop-blur safe-bottom">
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+            <span className="text-sm text-muted-foreground">Situação atual</span>
+            <StatusBadge status={a.status} />
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 px-4 pb-4 pt-3 backdrop-blur safe-bottom">
+          <div className="mx-auto grid max-w-3xl grid-cols-3 gap-2">
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setMotivo("");
+                setDialog("rejeitar");
+              }}
+              disabled={decideMut.isPending}
+            >
+              <XCircle className="h-4 w-4" /> Rejeitar
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setMotivo("");
+                setDialog("ajustes");
+              }}
+              disabled={decideMut.isPending}
+            >
+              <RotateCcw className="h-4 w-4" /> Ajustes
+            </Button>
+            <Button
+              onClick={() =>
+                decideMut.mutate({
+                  acao: "aprovada",
+                  novoStatus: "concluida",
+                  obs: null,
+                })
+              }
+              disabled={decideMut.isPending}
+            >
+              {decideMut.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
+              )}
+              Aprovar
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Preview modal */}
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
