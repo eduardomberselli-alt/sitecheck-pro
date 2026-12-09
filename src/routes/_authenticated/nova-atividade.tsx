@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, PlusCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -54,15 +54,25 @@ function NovaAtividade() {
   // Equipe disponível para receber a atividade. Antes a atividade era sempre
   // atribuída a quem criava, então o supervisor não conseguia passar serviço
   // para um colaborador.
+  // Na demonstração, a supervisora só enxerga a equipe fictícia, e a
+  // atividade já vem atribuída ao Carlos (o colaborador da demo).
+  const isDemo = !!user?.email?.endsWith(".demo@example.com");
   const equipe = useQuery({
-    queryKey: ["equipe-nomes"],
+    queryKey: ["equipe-nomes", isDemo],
     enabled: canManage,
     queryFn: async () => {
       const { data, error } = await supabase.from("profiles").select("id, nome").order("nome");
       if (error) throw error;
-      return data ?? [];
+      const lista = data ?? [];
+      return isDemo ? lista.filter((p) => p.nome?.endsWith("(demo)")) : lista;
     },
   });
+
+  useEffect(() => {
+    if (!isDemo || responsavelId || !equipe.data) return;
+    const colaborador = equipe.data.find((p) => p.id !== user?.id);
+    if (colaborador) setResponsavelId(colaborador.id);
+  }, [isDemo, responsavelId, equipe.data, user?.id]);
 
   const condominios = useQuery({
     queryKey: ["condominios"],
@@ -121,7 +131,11 @@ function NovaAtividade() {
       qc.invalidateQueries({ queryKey: ["minhas-atividades"] });
       if (responsavelId && responsavelId !== user?.id) {
         const nome = equipe.data?.find((p) => p.id === responsavelId)?.nome;
-        toast.success(`Atividade criada e atribuída${nome ? ` a ${nome}` : ""}`);
+        toast.success(`Atividade criada e atribuída${nome ? ` a ${nome}` : ""}`, {
+          description: isDemo
+            ? "Toque em “Ver como colaborador” na faixa amarela para ver o serviço chegar."
+            : undefined,
+        });
         navigate({ to: "/gestao" });
       } else {
         toast.success("Atividade criada");

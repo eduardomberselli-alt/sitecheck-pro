@@ -28,11 +28,13 @@ const SUPERVISOR = {
   email: "marina.demo@example.com",
   nome: "Eng. Marina Costa (demo)",
 };
+// Um supervisor e um colaborador só: tudo o que a supervisora cria vai para
+// o Carlos, e quem testa vê o ciclo completo trocando de perfil.
 const COLABORADORES = [
   { chave: "carlos", email: "carlos.demo@example.com", nome: "Carlos Mendes (demo)" },
-  { chave: "juliana", email: "juliana.demo@example.com", nome: "Juliana Rocha (demo)" },
-  { chave: "rafael", email: "rafael.demo@example.com", nome: "Rafael Souza (demo)" },
 ] as const;
+// Colaboradores fictícios de versões antigas da demo (removidos).
+const EMAILS_ANTIGOS = ["juliana.demo@example.com", "rafael.demo@example.com"];
 const TODOS = [SUPERVISOR, ...COLABORADORES];
 export const DEMO_EMAILS = TODOS.map((u) => u.email);
 
@@ -165,13 +167,13 @@ const HISTORICO: Array<
     "A",
     "Salão de festas",
   ],
-  ["Pintura da guarita", "pintura", "juliana", 2, 6, "A", "Guarita"],
-  ["Troca do registro da área de serviço do 104", "hidraulica", "rafael", 3, 2.5, "B", "Apto 104"],
-  ["Limpeza da caixa d'água", "limpeza", "juliana", 5, 5, "B", "Cobertura"],
-  ["Revisão das bombas de recalque", "preventiva", "rafael", 6, 3, "B", "Casa de bombas"],
+  ["Pintura da guarita", "pintura", "carlos", 2, 6, "A", "Guarita"],
+  ["Troca do registro da área de serviço do 104", "hidraulica", "carlos", 3, 2.5, "B", "Apto 104"],
+  ["Limpeza da caixa d'água", "limpeza", "carlos", 5, 5, "B", "Cobertura"],
+  ["Revisão das bombas de recalque", "preventiva", "carlos", 6, 3, "B", "Casa de bombas"],
   ["Iluminação de emergência – teste mensal", "preventiva", "carlos", 8, 2, "A", "Escadas"],
-  ["Retoque de pintura no hall do Bloco B", "pintura", "juliana", 11, 4, "B", "Hall de entrada"],
-  ["Desentupimento da rede de esgoto da garagem", "corretiva", "rafael", 13, 3.5, "B", "Garagem"],
+  ["Retoque de pintura no hall do Bloco B", "pintura", "carlos", 11, 4, "B", "Hall de entrada"],
+  ["Desentupimento da rede de esgoto da garagem", "corretiva", "carlos", 13, 3.5, "B", "Garagem"],
   [
     "Troca de lâmpadas do estacionamento externo",
     "eletrica",
@@ -181,10 +183,10 @@ const HISTORICO: Array<
     "A",
     "Estacionamento",
   ],
-  ["Poda e limpeza do jardim frontal", "jardinagem", "juliana", 19, 4, "A", "Jardim frontal"],
-  ["Vedação de janelas do 5º andar", "impermeabilizacao", "rafael", 22, 5, "A", "Fachada norte"],
+  ["Poda e limpeza do jardim frontal", "jardinagem", "carlos", 19, 4, "A", "Jardim frontal"],
+  ["Vedação de janelas do 5º andar", "impermeabilizacao", "carlos", 22, 5, "A", "Fachada norte"],
   ["Manutenção do portão da garagem", "corretiva", "carlos", 25, 3, "B", "Portão da garagem"],
-  ["Lavagem da fachada do térreo", "fachada", "juliana", 28, 6, "A", "Fachada"],
+  ["Lavagem da fachada do térreo", "fachada", "carlos", 28, 6, "A", "Fachada"],
 ];
 
 const ATIVIDADES: Seed[] = [
@@ -218,7 +220,7 @@ const ATIVIDADES: Seed[] = [
     status: "em_andamento",
     bloco: "A",
     local: "Escada de emergência",
-    responsavel: "juliana",
+    responsavel: "carlos",
     dataPrevista: 2,
     inicio: 3,
     execucao: {
@@ -235,7 +237,7 @@ const ATIVIDADES: Seed[] = [
     status: "aguardando_aprovacao",
     bloco: "B",
     local: "Apto 302 – banheiro",
-    responsavel: "rafael",
+    responsavel: "carlos",
     dataPrevista: -1,
     inicio: 26,
     termino: 22,
@@ -254,7 +256,7 @@ const ATIVIDADES: Seed[] = [
     status: "aguardando_aprovacao",
     bloco: "A",
     local: "Cobertura",
-    responsavel: "juliana",
+    responsavel: "carlos",
     dataPrevista: -2,
     inicio: 30,
     termino: 27,
@@ -272,7 +274,7 @@ const ATIVIDADES: Seed[] = [
     status: "necessita_ajustes",
     bloco: "B",
     local: "Floreira – fachada",
-    responsavel: "rafael",
+    responsavel: "carlos",
     dataPrevista: -3,
     inicio: 72,
     termino: 66,
@@ -443,6 +445,21 @@ async function recriarAtividades(admin: Admin, condId: string, ids: Ids) {
   }
 }
 
+/** Remove os colaboradores fictícios de versões antigas (depois de apagar as atividades). */
+async function removerUsuariosAntigos(admin: Admin): Promise<boolean> {
+  const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  const antigos = (data?.users ?? []).filter((u) =>
+    EMAILS_ANTIGOS.includes(u.email?.toLowerCase() ?? ""),
+  );
+  for (const u of antigos) {
+    // Atividades de fora da demo que estejam com eles ficam sem responsável.
+    await admin.from("atividades").update({ responsavel_id: null }).eq("responsavel_id", u.id);
+    await admin.from("user_roles").delete().eq("user_id", u.id);
+    await admin.auth.admin.deleteUser(u.id);
+  }
+  return antigos.length > 0;
+}
+
 /** Impede que a demo vire o "primeiro cadastro" (que recebe Super Admin). */
 async function exigirAdminReal(admin: Admin, idsDemo: string[] | null) {
   const { data } = await admin.from("user_roles").select("user_id").eq("role", "super_admin");
@@ -473,7 +490,15 @@ export const entrarDemo = createServerFn({ method: "POST" })
       .eq("condominio_id", condId)
       .eq("titulo", HISTORICO[0][0])
       .limit(1);
-    if (!marcador?.length) await recriarAtividades(admin, condId, ids);
+    const { data: antigos } = await admin
+      .from("profiles")
+      .select("id")
+      .in("nome", ["Juliana Rocha (demo)", "Rafael Souza (demo)"])
+      .limit(1);
+    if (!marcador?.length || antigos?.length) {
+      await recriarAtividades(admin, condId, ids);
+      await removerUsuariosAntigos(admin);
+    }
 
     const email = data.perfil === "supervisor" ? SUPERVISOR.email : COLABORADORES[0].email;
     const { data: link, error } = await admin.auth.admin.generateLink({
@@ -498,5 +523,6 @@ export const restaurarDemo = createServerFn({ method: "POST" })
     const ids = await garantirUsuarios(admin);
     const condId = await garantirCondominio(admin);
     await recriarAtividades(admin, condId, ids);
+    await removerUsuariosAntigos(admin);
     return { ok: true };
   });

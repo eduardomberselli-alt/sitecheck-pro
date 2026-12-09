@@ -31,7 +31,7 @@ const PASSOS: Record<DemoPerfil, Passo[]> = {
     },
     {
       texto:
-        "Toque no botão + do menu para criar uma atividade e atribuir a um colaborador, como o Carlos.",
+        "Toque no botão + do menu para criar uma atividade. Ela vai direto para o Carlos, o técnico da equipe.",
       acao: { label: "Criar atividade", to: "/nova-atividade" },
     },
     {
@@ -42,7 +42,7 @@ const PASSOS: Record<DemoPerfil, Passo[]> = {
   colaborador: [
     {
       texto:
-        "Olá! Você é o Carlos, eletricista da equipe. Aqui aparecem os serviços que a supervisora te passou.",
+        "Olá! Você é o Carlos, técnico de manutenção da equipe. Aqui aparecem os serviços que a supervisora te passou.",
     },
     {
       texto:
